@@ -5,16 +5,29 @@ import { useTheme } from '../theme/useTheme.js';
 import { tokens } from '../theme/tokens.js';
 
 /**
- * SvgIcon — renders one Solar Bold path as an inline SVG.
+ * SvgIcon — renders a Solar Bold glyph as an inline SVG.
  *
- * `d` is the path string; when `color` is omitted the glyph uses the token
- * ink for the resolved theme, so every icon reads as part of the app.
+ * Many Solar icons (including `wallet`) are built from several sibling paths.
+ * The generator joins them with newlines; rendering only the first one leaves
+ * just a clasp or a fragment, which is why `wallet` looked tiny at any size.
+ * Each path keeps its own even-odd fill, exactly as in the source package.
+ *
+ * When `color` is omitted the glyph uses the token ink for the resolved theme,
+ * so every icon reads as part of the app.
  */
 export function SvgIcon({ d, size = 24, color, fillRule = 'evenodd', clipRule = 'evenodd', ...rest }) {
   const t = tokens(useTheme().resolved);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...rest}>
-      <Path d={d} fill={color ?? t.ink} fillRule={fillRule} clipRule={clipRule} />
+      {d.split('\n').map((path, index) => (
+        <Path
+          key={index}
+          d={path}
+          fill={color ?? t.ink}
+          fillRule={fillRule}
+          clipRule={clipRule}
+        />
+      ))}
     </Svg>
   );
 }

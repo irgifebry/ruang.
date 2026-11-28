@@ -175,7 +175,7 @@ test('all four tab icons have a legible explicit size and keep token colors', ()
   assert.equal(icons.length, 4, 'each of the four tabs needs one icon');
   assert.deepEqual(icons.map((match) => match[1]), ['wallet', 'tag', 'history-3', 'settings']);
   for (const match of icons) {
-    assert.equal(match[2], 'Math.max(size, 24)', `${match[1]} must not use the tiny default`);
+    assert.equal(match[2], 'Math.max(size, 28)', `${match[1]} must not use the tiny default`);
   }
   assert.match(layout, /tabBarActiveTintColor:\s*t\.accentText/);
   assert.match(layout, /tabBarInactiveTintColor:\s*t\.muted/);

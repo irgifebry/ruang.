@@ -22,10 +22,12 @@ const ICON_DIR = path.resolve(here, '../../node_modules/@solar-icons/react/dist/
 const OUT = path.resolve(here, '../src/theme/solar-paths.js');
 
 function extractPath(source, file, seen = new Set()) {
-  // The Solar files delimit the path with backticks; other quoting styles are
-  // matched so a package update does not break the generator silently.
-  const backtick = source.match(/d:`([^`]+)`/);
-  if (backtick) return backtick[1];
+  // The Solar files delimit each path with backticks. An icon can have several
+  // sibling paths (e.g. wallet's clasp and body); keep them all, joined by a
+  // newline that cannot occur inside path data, and let SvgIcon draw each one.
+  // Taking only the first match left several glyphs as unrecognisable fragments.
+  const paths = [...source.matchAll(/d:`([^`]+)`/g)].map((match) => match[1]);
+  if (paths.length) return paths.join('\n');
 
   // Re-export chain: `import { X as Y } from './other.mjs'` — follow it when
   // the target is another icon in the same directory, so alias icons like
