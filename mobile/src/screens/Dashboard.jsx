@@ -142,6 +142,9 @@ function DashboardContent({ data, isDemo }) {
     // a ScrollView the chart, category and recent panels below the fold are
     // unreachable. The other data screens already scroll; this one was a View.
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      {/* One fixed-height row on every tab: title left, optional CTA right.
+          With the button beside the title instead of under it, the demo banner
+          starts at the same y here as on Riwayat and Pengaturan. */}
       <View style={s.header}>
         <Text style={s.headerTitle}>Ringkasan</Text>
         <Pressable
@@ -156,7 +159,9 @@ function DashboardContent({ data, isDemo }) {
       </View>
 
       {isDemo ? (
-        <DemoBanner>Mode demo — perubahan tidak disimpan</DemoBanner>
+        <View style={s.bannerSlot}>
+          <DemoBanner>Mode demo — perubahan tidak disimpan</DemoBanner>
+        </View>
       ) : null}
 
       <View style={s.cardRow}>
@@ -589,19 +594,26 @@ function RecentRow({ expense, budgets, index }) {
 const stylesFor = (t) =>
   StyleSheet.create({
     screen: { backgroundColor: t.bg },
-    content: { marginTop: t.spacing.section, paddingBottom: 48 },
+    content: { marginTop: t.spacing.section, paddingBottom: t.spacing.bottomInset },
+    // The balance/budget pair is one group (16px gutters); the charts below
+    // are distinct sections (32px), matching Riwayat's stat group vs chart.
     group: { marginTop: t.spacing.section },
     // A demo guest can still see where the write CTAs live, but they must read
     // as inactive — the same dimming the other tabs use.
     disabled: { opacity: 0.4 },
 
-    // Header
+    // Header: fixed 44px whether or not a CTA is present, so the banner below
+    // lands at the same y on all four tabs. DemoBanner has no outer margin;
+    // these two slots supply the card gap above and below it.
     header: {
-      flexDirection: 'column',
-      alignItems: 'flex-start',
-      gap: t.spacing.card,
-      marginBottom: t.spacing.section,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      height: 44,
+      gap: 10,
+      marginBottom: t.spacing.card,
     },
+    bannerSlot: { marginBottom: t.spacing.card },
     headerTitle: {
       fontFamily: t.font.display,
       fontSize: 36,
@@ -615,11 +627,12 @@ const stylesFor = (t) =>
       alignItems: 'center',
       gap: 10,
       minHeight: 44,
-      paddingHorizontal: 18,
+      // Narrowed so title + CTA still fit a 390px row; the 44px tap area stays.
+      paddingHorizontal: 10,
       borderRadius: t.radius.md,
       backgroundColor: t.accent,
     },
-    headerTagText: { fontSize: 13, fontWeight: 'bold', letterSpacing: 0.26, color: t.accentInk },
+    headerTagText: { fontSize: 12, fontWeight: 'bold', letterSpacing: 0.26, color: t.accentInk },
 
     // Card layout. The web splits into two columns only at `lg`; a phone (and
     // the native app is always one) stacks the pair with the `card` gutter.

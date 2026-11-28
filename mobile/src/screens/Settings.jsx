@@ -209,7 +209,9 @@ function SettingsContent({ data, client, reload, patchData, syncError, isDemo })
       </View>
 
       {isDemo ? (
-        <DemoBanner>Mode demo — perubahan tidak disimpan</DemoBanner>
+        <View style={s.bannerSlot}>
+          <DemoBanner>Mode demo — perubahan tidak disimpan</DemoBanner>
+        </View>
       ) : null}
 
       {/* The card gutter lives here rather than on the ScrollView: applying a
@@ -419,11 +421,18 @@ function SettingsContent({ data, client, reload, patchData, syncError, isDemo })
 const stylesFor = (t) =>
   StyleSheet.create({
     screen: { backgroundColor: t.bg },
-    content: { marginTop: t.spacing.section, paddingBottom: 48 },
+    content: { marginTop: t.spacing.section, paddingBottom: t.spacing.bottomInset },
     cardStack: { gap: t.spacing.card },
     disabled: { opacity: 0.4 },
 
-    header: { marginBottom: t.spacing.section },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      height: 44,
+      marginBottom: t.spacing.card,
+    },
+    bannerSlot: { marginBottom: t.spacing.card },
     headerTitle: {
       fontFamily: t.font.display,
       fontSize: 36,
@@ -487,14 +496,10 @@ const stylesFor = (t) =>
       color: t.muted,
     },
 
-    form: {
-      borderWidth: 1,
-      borderColor: t.line,
-      padding: 18,
-      marginBottom: 20,
-      backgroundColor: t.sunken,
-      gap: 15,
-    },
+    // The form is part of the panel, not a second card inside it: no border,
+    // no sunken fill, no extra padding. Its fields and swatches share the
+    // same card gutter as the identity form on Profil.
+    form: { gap: t.spacing.card },
     formHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
     formKicker: {
       fontFamily: t.font.mono,

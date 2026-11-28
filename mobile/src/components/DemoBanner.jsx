@@ -9,6 +9,8 @@ import { useTheme } from '../theme/useTheme.js';
  * The copy is passed by the screen rather than hard-coded here, so the banner
  * text is pinned at each call site by tests/demo-screens.test.mjs. Every colour
  * comes from `tokens(resolved)` — a demo flag must not introduce a palette.
+ * The banner carries no outer margin: callers place it with `t.spacing.card`
+ * so its gap matches every other card on the screen.
  */
 export function DemoBanner({ children }) {
   const t = tokens(useTheme().resolved);
@@ -29,7 +31,6 @@ const stylesFor = (t) =>
       borderRadius: t.radius.sm,
       paddingHorizontal: 12,
       paddingVertical: 9,
-      marginBottom: t.spacing.card,
     },
     text: {
       fontFamily: t.font.mono,

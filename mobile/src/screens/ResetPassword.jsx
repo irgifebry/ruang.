@@ -233,7 +233,7 @@ const stylesFor = (t) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.bg },
     content: {
-      paddingHorizontal: 20,
+      paddingHorizontal: 16,
       paddingTop: t.spacing.section,
       paddingBottom: t.spacing.section,
     },

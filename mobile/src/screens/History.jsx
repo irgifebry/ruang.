@@ -80,12 +80,16 @@ function HistoryContent({ rows, isDemo }) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      {/* Same fixed-height row as the other tabs, even with no CTA: the demo
+          banner starts at the same y on all four screens. */}
       <View style={s.header}>
         <Text style={s.headerTitle}>Riwayat</Text>
       </View>
 
       {isDemo ? (
-        <DemoBanner>Mode demo — perubahan tidak disimpan</DemoBanner>
+        <View style={s.bannerSlot}>
+          <DemoBanner>Mode demo — perubahan tidak disimpan</DemoBanner>
+        </View>
       ) : null}
 
       {rows.length === 0 ? (
@@ -268,11 +272,20 @@ function HistoryRow({ row, last }) {
 const stylesFor = (t) =>
   StyleSheet.create({
     screen: { backgroundColor: t.bg },
-    content: { marginTop: t.spacing.section, paddingBottom: 48 },
+    content: { marginTop: t.spacing.section, paddingBottom: t.spacing.bottomInset },
     disabled: { opacity: 0.4 },
 
-    // Header
-    header: { marginBottom: t.spacing.section },
+    // Header: the same 44px row as Ringkasan/Transaksi. No CTA here, but the
+    // height is fixed so the banner lands at the same y on every tab.
+    // DemoBanner has no outer margin; these slots own the card gaps.
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      height: 44,
+      marginBottom: t.spacing.card,
+    },
+    bannerSlot: { marginBottom: t.spacing.card },
     headerTitle: {
       fontFamily: t.font.display,
       fontSize: 36,
@@ -286,7 +299,9 @@ const stylesFor = (t) =>
     // section rhythm below the pair.
     summaryGrid: { gap: t.spacing.card, marginBottom: t.spacing.section },
     summaryRow: { flexDirection: 'row', gap: t.spacing.card },
-    summaryPanel: { flex: 1, minWidth: 0, paddingVertical: 16, paddingHorizontal: 14 },
+    // No padding override: the four stat cards use the same 22/24 interior as
+    // the shared Panel, so their rhythm matches the chart panel below.
+    summaryPanel: { flex: 1, minWidth: 0 },
     summaryLabel: {
       fontFamily: t.font.mono,
       fontSize: 11,

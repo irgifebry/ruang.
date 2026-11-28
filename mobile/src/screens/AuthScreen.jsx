@@ -316,17 +316,6 @@ export default function AuthScreen({ mode = 'login', params = {} }) {
             onBlur={() => setFocused(null)}
           />
 
-          {isLogin ? (
-            <Pressable
-              style={s.forgot}
-              onPress={() => router.push('/reset-password')}
-              accessibilityRole="link"
-              hitSlop={8}
-            >
-              <Text style={s.forgotText}>Lupa kata sandi?</Text>
-            </Pressable>
-          ) : null}
-
           <View style={s.passwordWrap}>
             <TextField
               ref={passwordRef}
@@ -356,6 +345,19 @@ export default function AuthScreen({ mode = 'login', params = {} }) {
               />
             </Pressable>
           </View>
+          {/* The recovery link reads as part of the password question, after
+              the field it applies to — not as an interruption between email
+              and password. The shared field gap supplies its air. */}
+          {isLogin ? (
+            <Pressable
+              style={s.forgot}
+              onPress={() => router.push('/reset-password')}
+              accessibilityRole="link"
+              hitSlop={8}
+            >
+              <Text style={s.forgotText}>Lupa kata sandi?</Text>
+            </Pressable>
+          ) : null}
           <Text style={s.hint}>
             {isLogin ? 'Kata sandimu tidak pernah ditampilkan.' : 'Pakai minimal 8 karakter.'}
           </Text>
@@ -416,7 +418,7 @@ const stylesFor = (t) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.bg },
     content: {
-      paddingHorizontal: 20,
+      paddingHorizontal: 16,
       paddingTop: t.spacing.section + 8,
       paddingBottom: t.spacing.section + 8,
     },
@@ -459,11 +461,11 @@ const stylesFor = (t) =>
     },
     headlineAccent: { color: t.accentText, fontStyle: 'italic' },
     // The form is the one large surface on the screen: xl radius rather than
-    // the small radius of the controls inside it, with room to breathe.
+    // the small radius of the controls inside it. Its 22/24 interior comes
+    // from Panel, so it matches every other card instead of adding a second
+    // padding rhythm of its own.
     panel: {
       borderRadius: t.radius.xl,
-      paddingVertical: 26,
-      paddingHorizontal: 20,
       gap: 0,
     },
     // Exactly the web notice: `border-ruang-warn/40 bg-ruang-warn/10`,
@@ -509,7 +511,7 @@ const stylesFor = (t) =>
       color: t.ink,
       marginBottom: 22,
     },
-    fields: { gap: 16 },
+    fields: { gap: t.spacing.card },
     googleButton: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -542,12 +544,12 @@ const stylesFor = (t) =>
     // Applied on top of the field's base border, so only the colour changes.
     inputFocused: { borderColor: t.accent },
     // A 12px label still reads at 12px; the tap area is what grows to 44.
+    // No negative margin: the card-scale gap in `fields` spaces this row.
     forgot: {
       alignSelf: 'flex-end',
       minHeight: 44,
       justifyContent: 'center',
       paddingHorizontal: 4,
-      marginTop: -6,
     },
     forgotText: { fontSize: 12, color: t.muted },
     passwordWrap: { position: 'relative' },
@@ -560,7 +562,7 @@ const stylesFor = (t) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    hint: { fontSize: 12, lineHeight: 19, color: t.subtle, marginTop: -10 },
+    hint: { fontSize: 12, lineHeight: 19, color: t.subtle },
     button: {
       flexDirection: 'row',
       alignItems: 'center',

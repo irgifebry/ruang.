@@ -303,6 +303,8 @@ function TransactionsContent({ data, client, reload, patchData, syncError, isDem
       contentContainerStyle={s.content}
       keyboardShouldPersistTaps="handled"
     >
+      {/* The same fixed-height header row as the other tabs: the CTA sits
+          beside the title, so the banner no longer drops a whole line. */}
       <View style={s.header}>
         <Text style={s.headerTitle}>Transaksi</Text>
         <Pressable
@@ -318,7 +320,9 @@ function TransactionsContent({ data, client, reload, patchData, syncError, isDem
       </View>
 
       {isDemo ? (
-        <DemoBanner>Mode demo — perubahan tidak disimpan</DemoBanner>
+        <View style={s.bannerSlot}>
+          <DemoBanner>Mode demo — perubahan tidak disimpan</DemoBanner>
+        </View>
       ) : null}
 
       {/* Ringkasan — current month only, four figures and the category bars. */}
@@ -593,17 +597,22 @@ function TransactionRow({ row, isIncome, budgets, resolved, disabled, onEdit, on
 const stylesFor = (t) =>
   StyleSheet.create({
     screen: { backgroundColor: t.bg },
-    content: { marginTop: t.spacing.section, paddingBottom: 48 },
+    content: { marginTop: t.spacing.section, paddingBottom: t.spacing.bottomInset },
     // A read-only demo still shows where the write controls live; dimming them
     // says "disabled" without moving the layout the guest is looking at.
     disabled: { opacity: 0.4 },
 
+    // Fixed 44px whether or not the screen has a CTA, like Ringkasan and
+    // Riwayat. DemoBanner has no outer margin; these slots own the card gaps.
     header: {
-      flexDirection: 'column',
-      alignItems: 'flex-start',
-      gap: t.spacing.card,
-      marginBottom: t.spacing.section,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      height: 44,
+      gap: 10,
+      marginBottom: t.spacing.card,
     },
+    bannerSlot: { marginBottom: t.spacing.card },
     headerTitle: {
       fontFamily: t.font.display,
       fontSize: 36,
@@ -617,12 +626,15 @@ const stylesFor = (t) =>
       alignItems: 'center',
       gap: 10,
       minHeight: 44,
-      paddingHorizontal: 18,
+      // Narrowed to fit the title beside it on a 390px row; 44px tap area kept.
+      paddingHorizontal: 10,
       borderRadius: t.radius.md,
       backgroundColor: t.accent,
     },
-    headerButtonText: { fontSize: 13, fontWeight: 'bold', letterSpacing: 0.26, color: t.accentInk },
+    headerButtonText: { fontSize: 12, fontWeight: 'bold', letterSpacing: 0.26, color: t.accentInk },
 
+    // Summary and list are sibling panels in one stack (card gutter), as on
+    // the web; the section rhythm belongs between distinct content groups.
     summaryPanel: { marginBottom: t.spacing.card },
     listPanel: { marginBottom: t.spacing.card },
     cardHead: {
@@ -655,7 +667,6 @@ const stylesFor = (t) =>
       letterSpacing: 0.44,
       color: t.subtle,
       marginBottom: 6,
-      minHeight: 34,
     },
     statValue: {
       fontFamily: t.font.mono,
@@ -682,8 +693,8 @@ const stylesFor = (t) =>
     categoryRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      paddingVertical: 6,
+      gap: 8,
+      paddingVertical: 12,
     },
     categoryName: { flex: 1, minWidth: 0, fontSize: 13, fontWeight: '500', color: t.ink },
     categoryAmount: { fontFamily: t.font.mono, fontSize: 12, color: t.muted },

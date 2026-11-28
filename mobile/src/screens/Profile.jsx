@@ -18,9 +18,11 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { updateProfile } from '../api/account.js';
 import { avatarUrl, buildAvatarForm, deleteAvatar, uploadAvatar } from '../api/avatar.js';
+import { useAppBack } from '../components/BackButton.jsx';
 import { DeleteAccountPanel } from '../components/DeleteAccountPanel.jsx';
 import DemoBanner from '../components/DemoBanner.jsx';
 import { Button, FormMessage, GhostButton, TextField } from '../components/form.jsx';
+import { SolarIcon } from '../components/icons.jsx';
 import { PasswordPanel } from '../components/PasswordPanel.jsx';
 import { ErrorState, LoadingState, Panel } from '../components/ui.jsx';
 import { FETCH_LEDGER_REQUEST, useLedgerData } from '../hooks/useLedgerData.js';
@@ -73,6 +75,11 @@ function ProfileContent({ data, client, user, signOut, reload, patchData, isDemo
   const { theme, setTheme } = useTheme();
   const t = tokens(theme.resolved);
   const s = stylesFor(t);
+  // The back control belongs to this screen's header, not to the route as a
+  // sibling above it. A sibling pushed the title a whole control below the
+  // other screens' headers. `/settings` is the guaranteed fallback because
+  // navigation here often starts with a replace and leaves no history entry.
+  const { goBack } = useAppBack('/settings');
 
   const [name, setName] = useState(profile.name ?? user?.name ?? '');
   const [nameError, setNameError] = useState(null);
@@ -218,11 +225,23 @@ function ProfileContent({ data, client, user, signOut, reload, patchData, isDemo
       keyboardShouldPersistTaps="handled"
     >
       <View style={s.header}>
+        <Pressable
+          style={s.backRow}
+          onPress={goBack}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Kembali"
+        >
+          <SolarIcon name="arrow-left" size={20} color={t.ink} />
+          <Text style={s.backLabel}>Kembali</Text>
+        </Pressable>
         <Text style={s.headerTitle}>Profil</Text>
       </View>
 
       {isDemo ? (
-        <DemoBanner>Mode demo — perubahan tidak disimpan</DemoBanner>
+        <View style={s.bannerSlot}>
+          <DemoBanner>Mode demo — perubahan tidak disimpan</DemoBanner>
+        </View>
       ) : null}
 
       {/* The card gutter lives here, not on the ScrollView: a `gap` on the
@@ -368,10 +387,30 @@ function ThemeOption({ item, selected, onSelect, disabled }) {
 const stylesFor = (t) =>
   StyleSheet.create({
     screen: { backgroundColor: t.bg },
-    content: { paddingBottom: 48 },
+    content: { marginTop: t.spacing.section, paddingBottom: t.spacing.bottomInset },
     cardStack: { gap: t.spacing.card },
     disabled: { opacity: 0.4 },
-    header: { marginBottom: t.spacing.section },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.card,
+      height: 44,
+      marginBottom: t.spacing.card,
+    },
+    bannerSlot: { marginBottom: t.spacing.card },
+    backRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 44,
+      paddingHorizontal: 12,
+    },
+    backLabel: {
+      fontFamily: t.font.display,
+      fontSize: 14,
+      fontWeight: '500',
+      color: t.ink,
+    },
     headerTitle: {
       fontFamily: t.font.display,
       fontSize: 36,

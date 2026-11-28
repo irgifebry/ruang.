@@ -133,10 +133,23 @@ test('Lihat-lihat dulu navigates home and calls the injected demo hook', () => {
 
 test('slides use the padded content width, not the whole window', () => {
   const source = read('src/screens/Onboarding.jsx');
-  assert.match(source, /const slideWidth = Math\.max\(1, width - 40\)/);
+  // One 16px gutter on each side, the same as AppShell: a slide as wide as the
+  // viewport would overflow by twice that gutter.
+  assert.match(source, /const slideWidth = Math\.max\(1, width - 32\)/);
+  assert.match(source, /paddingHorizontal: 16, paddingTop: 24/);
   assert.match(source, /scrollTo\(\{ x: target \* slideWidth, animated: true \}\)/);
   assert.match(source, /contentOffset\.x \/ slideWidth/);
   assert.match(source, /style=\{\[s\.slide, \{ width: slideWidth \}\]\}/);
+});
+
+test('a flex spacer anchors the final CTAs above the fixed footer on every slide', () => {
+  const source = read('src/screens/Onboarding.jsx');
+  assert.match(source, /slideSpacer:\s*\{\s*flex:\s*1\s*\}/);
+  const caption = source.indexOf('<Text style={s.body}>{slide.body}</Text>');
+  const spacer = source.indexOf('<View style={s.slideSpacer} />', caption);
+  const cta = source.indexOf('position === LAST', spacer);
+  assert.ok(caption > 0 && spacer > caption && cta > spacer, 'the spacer sits between caption and CTAs');
+  assert.match(source, /<View style=\{s\.footer\}>/);
 });
 
 test('Lewati enters demo on the main app, not the auth screen', () => {

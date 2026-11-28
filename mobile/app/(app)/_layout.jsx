@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppShell from '../../src/components/AppShell.jsx';
 import { SolarIcon } from '../../src/components/icons.jsx';
@@ -13,9 +14,15 @@ import { useTheme } from '../../src/theme/useTheme.js';
  * `solar-paths.js`. The glyph size is pinned at 28 because the default React
  * Navigation size renders too small on a phone; the label styling below is
  * left alone so it stays centred under each icon.
+ *
+ * The bar's height grows by the device's bottom safe-area inset so the rows
+ * stay clear of the home indicator on notched phones; on devices with no inset
+ * the 8px floor keeps the label off the bottom edge. The height is the token
+ * `mobileBar` plus that inset, never a hardcoded 64.
  */
 export default function AppLayout() {
   const t = tokens(useTheme().resolved);
+  const { bottom: bottomInset } = useSafeAreaInsets();
 
   return (
     <AppShell>
@@ -26,10 +33,13 @@ export default function AppLayout() {
             backgroundColor: t.shell,
             borderTopColor: t.line,
             borderTopWidth: 1,
-            height: 64,
-            paddingBottom: 8,
-            paddingTop: 6,
+            height: t.spacing.mobileBar + bottomInset,
+            paddingBottom: Math.max(bottomInset, 8),
+            paddingTop: 2,
           },
+          // The bar itself keeps the 56px token; each item still gets a real
+          // 44px hit area inside it (icon + label need 41px, padding fills it).
+          tabBarItemStyle: { minHeight: 44 },
           tabBarActiveTintColor: t.accentText,
           tabBarInactiveTintColor: t.muted,
           tabBarLabelStyle: {

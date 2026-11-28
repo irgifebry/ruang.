@@ -126,23 +126,25 @@ export default function StaticInfo({ variant = 'help' }) {
             ruang<Text style={s.accent}>.</Text>
           </Text>
         </View>
-        <View style={s.rows}>
-          {PRINCIPLES.map((item, index) => (
-            <View style={s.principle} key={item.title}>
-              <Text style={s.principleIndex}>{String(index + 1).padStart(2, '0')}</Text>
-              <View style={s.principleBody}>
-                <Text style={s.principleTitle}>{item.title}</Text>
-                <Text style={s.bodyCopy}>{item.body}</Text>
+        <View style={s.sections}>
+          <View style={s.rows}>
+            {PRINCIPLES.map((item, index) => (
+              <View style={s.principle} key={item.title}>
+                <Text style={s.principleIndex}>{String(index + 1).padStart(2, '0')}</Text>
+                <View style={s.principleBody}>
+                  <Text style={s.principleTitle}>{item.title}</Text>
+                  <Text style={s.bodyCopy}>{item.body}</Text>
+                </View>
               </View>
-            </View>
-          ))}
-        </View>
-        <View style={s.actions}>
-          <View style={s.actionGrow}>
-            <Button onPress={() => router.replace('/')}>Ke ringkasan</Button>
+            ))}
           </View>
-          <View style={s.actionGrow}>
-            <GhostButton onPress={() => router.push('/help')}>Bantuan</GhostButton>
+          <View style={s.actions}>
+            <View style={s.actionGrow}>
+              <Button onPress={() => router.replace('/')}>Ke ringkasan</Button>
+            </View>
+            <View style={s.actionGrow}>
+              <GhostButton onPress={() => router.push('/help')}>Bantuan</GhostButton>
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -157,22 +159,24 @@ export default function StaticInfo({ variant = 'help' }) {
           Panduan singkat untuk mencatat pemasukan, mengatur anggaran, dan menjaga akunmu.
         </Text>
       </View>
-      {FAQ_GROUPS.map((group, index) => (
-        <View style={s.group} key={group.title}>
-          <Text style={s.groupTitle}>{group.title}</Text>
-          <View style={s.rows}>
-            {group.items.map((item) => (
-              <FaqRow key={`${index}-${item.q}`} question={item.q} answer={item.a} styles={s} />
-            ))}
+      <View style={s.sections}>
+        {FAQ_GROUPS.map((group, index) => (
+          <View style={s.group} key={group.title}>
+            <Text style={s.groupTitle}>{group.title}</Text>
+            <View style={s.rows}>
+              {group.items.map((item) => (
+                <FaqRow key={`${index}-${item.q}`} question={item.q} answer={item.a} styles={s} />
+              ))}
+            </View>
           </View>
-        </View>
-      ))}
-      <View style={s.actions}>
-        <View style={s.actionGrow}>
-          <Button onPress={() => router.replace('/settings')}>Buka pengaturan</Button>
-        </View>
-        <View style={s.actionGrow}>
-          <GhostButton onPress={() => router.push('/about')}>Tentang ruang.</GhostButton>
+        ))}
+        <View style={s.actions}>
+          <View style={s.actionGrow}>
+            <Button onPress={() => router.replace('/settings')}>Buka pengaturan</Button>
+          </View>
+          <View style={s.actionGrow}>
+            <GhostButton onPress={() => router.push('/about')}>Tentang ruang.</GhostButton>
+          </View>
         </View>
       </View>
     </ScrollView>
@@ -189,11 +193,15 @@ const stylesFor = (t) =>
       width: '100%',
       maxWidth: 760,
       alignSelf: 'center',
-      paddingHorizontal: 20,
+      paddingHorizontal: 16,
       paddingTop: t.spacing.section,
       paddingBottom: t.spacing.section,
     },
     header: { marginBottom: t.spacing.section },
+    // Intro, sections and actions are all separated by the one section step;
+    // a `gap` here cannot double up the way a per-group bottom margin plus an
+    // actions top margin did.
+    sections: { gap: t.spacing.section },
     pageTitle: {
       fontFamily: t.font.display,
       fontSize: 36,
@@ -201,18 +209,17 @@ const stylesFor = (t) =>
       letterSpacing: -0.065,
       fontWeight: '500',
       color: t.ink,
-      marginBottom: 12,
+      marginBottom: t.spacing.card,
     },
     accent: { color: t.accentText },
     lead: { fontSize: 14, lineHeight: 24, color: t.muted },
-    group: { marginBottom: t.spacing.section },
+    group: { gap: t.spacing.card },
     groupTitle: {
       fontFamily: t.font.display,
       fontSize: 18,
       letterSpacing: -0.035,
       fontWeight: '500',
       color: t.ink,
-      marginBottom: t.spacing.card,
     },
     rows: { borderTopWidth: 1, borderTopColor: t.line },
     faqRow: {
@@ -221,7 +228,13 @@ const stylesFor = (t) =>
       borderBottomColor: t.line,
       gap: 0,
     },
-    faqButton: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14 },
+    faqButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 14,
+      minHeight: 44,
+    },
     faqQuestion: { flexShrink: 1, fontSize: 14, fontWeight: '500', lineHeight: 22, color: t.ink },
     faqToggle: {
       fontFamily: t.font.mono,
@@ -253,6 +266,6 @@ const stylesFor = (t) =>
       color: t.ink,
     },
     bodyCopy: { fontSize: 13, lineHeight: 22, color: t.muted, marginTop: 6 },
-    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: t.spacing.section },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.card },
     actionGrow: { flexGrow: 1, flexBasis: 140 },
   });

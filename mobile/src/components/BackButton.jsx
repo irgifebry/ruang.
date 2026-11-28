@@ -65,8 +65,10 @@ const stylesFor = (t) =>
     wrap: {
       alignSelf: 'stretch',
       backgroundColor: t.bg,
-      paddingHorizontal: 16,
-      paddingTop: 16,
+      // The 16px gutter is the same card token the shell uses horizontally;
+      // keeping it on the painted wrapper aligns the control with the page.
+      paddingHorizontal: t.spacing.card,
+      paddingTop: t.spacing.card,
     },
     // The gap sits inside the painted wrapper: a margin on the wrapper itself
     // would expose the white Stack container behind it on web. A real 44px row

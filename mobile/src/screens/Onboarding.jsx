@@ -170,9 +170,9 @@ export default function Onboarding({ storage, onLookAround }) {
   const t = tokens(useTheme().resolved);
   const s = stylesFor(t);
   const { width } = useWindowDimensions();
-  // The screen pads 20px on each side and the pager sits inside that padding.
-  // A slide as wide as the window overflows by 40px on a phone viewport.
-  const slideWidth = Math.max(1, width - 40);
+  // The screen pads 16px on each side and the pager sits inside that padding.
+  // A slide as wide as the window overflows by 32px on a phone viewport.
+  const slideWidth = Math.max(1, width - 32);
 
   const [index, setIndex] = useState(0);
   const scrollRef = useRef(null);
@@ -309,6 +309,12 @@ export default function Onboarding({ storage, onLookAround }) {
                 <Text style={s.body}>{slide.body}</Text>
               </Animated.View>
 
+              {/* The hero and its caption stay together at the top. This
+                  spacer absorbs the leftover height on every slide, so the
+                  final slide's CTAs land at the same distance from the fixed
+                  footer controls instead of floating after a varying void. */}
+              <View style={s.slideSpacer} />
+
               {position === LAST ? (
                 <Animated.View
                   style={{ opacity: active.cta, transform: [{ translateY: active.ctaLift }], gap: 10 }}
@@ -390,7 +396,7 @@ export { Onboarding };
 
 const stylesFor = (t) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: t.bg, paddingHorizontal: 20, paddingTop: 24 },
+    screen: { flex: 1, backgroundColor: t.bg, paddingHorizontal: 16, paddingTop: 24 },
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     // "Lewati" is a short word; the text alone measured 41 × 17. The hit area,
     // not the type size, is what a finger needs.
@@ -460,6 +466,7 @@ const stylesFor = (t) =>
       marginBottom: 8,
     },
     body: { fontSize: 13, lineHeight: 22, color: t.body },
+    slideSpacer: { flex: 1 },
     primary: {
       flexDirection: 'row',
       alignItems: 'center',

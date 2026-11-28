@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { useNavigation } from 'expo-router';
 
 import AppShell from '../../src/components/AppShell.jsx';
-import BackButton from '../../src/components/BackButton.jsx';
 import { Profile } from '../../src/screens/Profile.jsx';
 
 /**
@@ -13,7 +12,8 @@ import { Profile } from '../../src/screens/Profile.jsx';
  * should not carry a tab bar. `AppShell` is mounted explicitly for the same
  * guard every authenticated screen gets — session hold, idle logout and the
  * account menu. The Stack header is hidden because the screen draws its own
- * "Profil" header, like every other screen.
+ * "Profil" header, like every other screen — including its compact back
+ * control, so the title sits on the same line as the other screens' titles.
  *
  * The named import is pinned by `tests/profile-exports.test.mjs`: `expo export`
  * bundles an undefined named import without complaining.
@@ -27,7 +27,6 @@ export default function ProfileRoute() {
 
   return (
     <AppShell>
-      <BackButton fallback="/settings" />
       <Profile />
     </AppShell>
   );

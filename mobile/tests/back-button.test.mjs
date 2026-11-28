@@ -33,7 +33,6 @@ const ROUTES = [
   ['app/help.jsx', '/login', '../src/components/BackButton.jsx'],
   ['app/about.jsx', '/login', '../src/components/BackButton.jsx'],
   ['app/oauth-consent.jsx', '/login', '../src/components/BackButton.jsx'],
-  ['app/settings/profile.jsx', '/settings', '../../src/components/BackButton.jsx'],
 ];
 
 const TABS = [
@@ -93,7 +92,7 @@ test('the back row is a real tap target, not a cramped inline label', () => {
   assert.match(label, /fontSize:\s*14/);
 });
 
-test('seven router-backed screens mount BackButton with the exact fallback', () => {
+test('six router-backed screens mount BackButton with the exact fallback', () => {
   const component = read(COMPONENT);
   // Pin the imports themselves: expo export does not catch an undefined binding.
   assert.match(component, /export default function BackButton\(/);
@@ -112,6 +111,28 @@ test('seven router-backed screens mount BackButton with the exact fallback', () 
       `${route} must import the default BackButton from ${importPath}`,
     );
   }
+});
+
+test('Profil owns its back control in the header, not as a sibling in the route', () => {
+  const route = read('app/settings/profile.jsx');
+  const profile = read('src/screens/Profile.jsx');
+  assert.doesNotMatch(route, /BackButton/, 'no standalone sibling above the screen');
+  assert.match(
+    profile,
+    /import\s*\{[^}]*\buseAppBack\b[^}]*\}\s*from\s*['"][^'"]*components\/BackButton\.jsx['"]/,
+  );
+  assert.match(profile, /useAppBack\('\/settings'\)/, 'the fallback must still be /settings');
+  const header = profile.slice(profile.indexOf('<View style={s.header}>'), profile.indexOf('{isDemo ?'));
+  assert.match(header, /<Pressable\s+style=\{s\.backRow\}/);
+  assert.match(header, /onPress=\{goBack\}/);
+  assert.match(header, /accessibilityLabel="Kembali"/);
+  assert.ok(header.indexOf('s.backRow') < header.indexOf('s.headerTitle'), 'back precedes the title');
+  const headerStyle = profile.slice(profile.indexOf('    header: {'), profile.indexOf('    bannerSlot:'));
+  assert.match(headerStyle, /flexDirection:\s*'row'/, 'back and title share one fixed row');
+  assert.match(headerStyle, /marginBottom:\s*t\.spacing\.card/);
+  const row = profile.slice(profile.indexOf('    backRow: {'), profile.indexOf('    backLabel: {'));
+  assert.match(row, /minHeight:\s*44/);
+  assert.doesNotMatch(row, /marginBottom:/, 'the row gap belongs to the header, not the control');
 });
 
 test('the four tabs do not carry a back button', () => {
