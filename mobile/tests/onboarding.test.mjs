@@ -131,6 +131,32 @@ test('Lihat-lihat dulu navigates home and calls the injected demo hook', () => {
   );
 });
 
+test('slides use the padded content width, not the whole window', () => {
+  const source = read('src/screens/Onboarding.jsx');
+  assert.match(source, /const slideWidth = Math\.max\(1, width - 40\)/);
+  assert.match(source, /scrollTo\(\{ x: target \* slideWidth, animated: true \}\)/);
+  assert.match(source, /contentOffset\.x \/ slideWidth/);
+  assert.match(source, /style=\{\[s\.slide, \{ width: slideWidth \}\]\}/);
+});
+
+test('Lewati enters demo on the main app, not the auth screen', () => {
+  const source = read('src/screens/Onboarding.jsx');
+  const topStart = source.indexOf('<View style={s.top}>');
+  assert.ok(topStart >= 0, 'the carousel needs its top row');
+  const top = source.slice(topStart, source.indexOf('</View>', topStart));
+  assert.match(top, /Lewati/);
+  assert.match(top, /onPress=\{handleLookAround\}/, 'skip must use the demo entry handler');
+  assert.doesNotMatch(top, /goTo\('\/login'\)/, 'skipping must not land on auth');
+
+  const handler = source.slice(
+    source.indexOf('const handleLookAround'),
+    source.indexOf('const goToSlide'),
+  );
+  assert.match(handler, /await markSeen\(\)/, 'a skipped carousel still counts as seen');
+  assert.match(handler, /onLookAround\?\.\(\)/, 'demo entry must stay optional');
+  assert.match(handler, /router\.replace\('\/'\)/);
+});
+
 test('the guest redirect checks the flag, keeps notices and never touches auth state', () => {
   const shell = read('src/components/AppShell.jsx');
   assert.match(shell, /session\.status !== 'out'/);

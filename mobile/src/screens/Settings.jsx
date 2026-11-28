@@ -43,8 +43,8 @@ const BLANK_BUDGET = { name: '', monthlyLimit: '', color: 'lime' };
 
 /** The three account links the web keeps in its sidebar menu. */
 const ACCOUNT_LINKS = [
-  { label: 'Profil', icon: 'user', path: '/settings/profile' },
-  { label: 'Bantuan', icon: 'help', path: '/help' },
+  { label: 'Profil', icon: 'user-circle', path: '/settings/profile' },
+  { label: 'Bantuan', icon: 'question-circle', path: '/help' },
   { label: 'Tentang', icon: 'info-circle', path: '/about' },
 ];
 

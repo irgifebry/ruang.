@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 
+import BackButton from '../src/components/BackButton.jsx';
 import { AuthScreen } from '../src/screens/AuthScreen.jsx';
 
 /**
@@ -20,5 +21,10 @@ export default function LoginRoute() {
     navigation.setOptions?.({ headerShown: false });
   }, [navigation]);
 
-  return <AuthScreen mode="login" params={params} />;
+  return (
+    <>
+      <BackButton fallback="/onboarding" />
+      <AuthScreen mode="login" params={params} />
+    </>
+  );
 }

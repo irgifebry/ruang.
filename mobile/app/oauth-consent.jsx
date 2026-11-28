@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 
+import BackButton from '../src/components/BackButton.jsx';
 import { OAuthConsent } from '../src/screens/OAuthConsent.jsx';
 
 /**
@@ -17,5 +18,10 @@ export default function OAuthConsentRoute() {
     navigation.setOptions?.({ headerShown: false, title: 'Izin akses' });
   }, [navigation]);
 
-  return <OAuthConsent params={params} />;
+  return (
+    <>
+      <BackButton fallback="/login" />
+      <OAuthConsent params={params} />
+    </>
+  );
 }

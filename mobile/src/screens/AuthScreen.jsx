@@ -369,7 +369,10 @@ export default function AuthScreen({ mode = 'login', params = {} }) {
             accessibilityRole="link"
           >
             <Text style={s.switchText}>
-              {isLogin ? 'Belum punya akun? Daftar di sini' : 'Sudah punya akun? Masuk di sini'}
+              {isLogin ? 'Belum punya akun? ' : 'Sudah punya akun? '}
+              <Text style={s.switchAccent}>
+                {isLogin ? 'Daftar di sini' : 'Masuk di sini'}
+              </Text>
             </Text>
           </Pressable>
         </View>
@@ -548,6 +551,7 @@ const stylesFor = (t) =>
     buttonText: { color: t.accentInk, fontWeight: 'bold', fontSize: 14 },
     switchMode: { alignSelf: 'center', paddingVertical: 6 },
     switchText: { fontSize: 12, lineHeight: 19, color: t.subtle, textAlign: 'center' },
+    switchAccent: { fontSize: 12, lineHeight: 19, color: t.accentText },
     footer: {
       flexDirection: 'row',
       alignItems: 'center',

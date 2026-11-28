@@ -86,6 +86,26 @@ function PressableScale({ children, onPressIn, onPressOut, ...rest }) {
   );
 }
 
+/**
+ * Slide-level back: the carousel is local state, not router history, so this
+ * button moves to `position - 1` and never pops router history (that would
+ * leave onboarding entirely). Icon only — the shared router-based BackButton
+ * has a label and a fallback route, neither of which applies to a slide.
+ */
+function BackButton({ position, goTo, t, s }) {
+  return (
+    <PressableScale
+      style={s.back}
+      onPress={() => goTo(position - 1)}
+      accessibilityRole="button"
+      accessibilityLabel="Kembali ke slide sebelumnya"
+      hitSlop={12}
+    >
+      <SolarIcon name="arrow-left" size={20} color={t.body} />
+    </PressableScale>
+  );
+}
+
 /** Small, token-only illustrations — no image assets, no new colours. */
 function Illustration({ kind, t, s }) {
   if (kind === 'ledger') {
@@ -150,6 +170,9 @@ export default function Onboarding({ storage, onLookAround }) {
   const t = tokens(useTheme().resolved);
   const s = stylesFor(t);
   const { width } = useWindowDimensions();
+  // The screen pads 20px on each side and the pager sits inside that padding.
+  // A slide as wide as the window overflows by 40px on a phone viewport.
+  const slideWidth = Math.max(1, width - 40);
 
   const [index, setIndex] = useState(0);
   const scrollRef = useRef(null);
@@ -220,6 +243,7 @@ export default function Onboarding({ storage, onLookAround }) {
     router.replace(path);
   };
 
+  /** "Lewati" and "Lihat-lihat dulu" share the same finish: demo on the main app. */
   const handleLookAround = async () => {
     if (finishingRef.current) return;
     finishingRef.current = true;
@@ -233,11 +257,11 @@ export default function Onboarding({ storage, onLookAround }) {
   const goToSlide = (next) => {
     const target = Math.max(0, Math.min(LAST, next));
     setIndex(target);
-    scrollRef.current?.scrollTo({ x: target * width, animated: true });
+    scrollRef.current?.scrollTo({ x: target * slideWidth, animated: true });
   };
 
   const onMomentumScrollEnd = ({ nativeEvent }) => {
-    const next = Math.round(nativeEvent.contentOffset.x / width);
+    const next = Math.round(nativeEvent.contentOffset.x / slideWidth);
     if (next >= 0 && next <= LAST && next !== index) setIndex(next);
   };
 
@@ -245,7 +269,7 @@ export default function Onboarding({ storage, onLookAround }) {
     <View style={s.screen}>
       <View style={s.top}>
         <BrandMark size={28} />
-        <Pressable onPress={() => goTo('/login')} hitSlop={10} accessibilityRole="link">
+        <Pressable onPress={handleLookAround} hitSlop={10} accessibilityRole="link">
           <Text style={s.skip}>Lewati</Text>
         </Pressable>
       </View>
@@ -261,7 +285,7 @@ export default function Onboarding({ storage, onLookAround }) {
         {SLIDES.map((slide, position) => {
           const active = motion[position];
           return (
-            <View key={slide.key} style={[s.slide, { width }]}>
+            <View key={slide.key} style={[s.slide, { width: slideWidth }]}>
               <Animated.View
                 style={{ opacity: active.title, transform: [{ translateY: active.lift }] }}
               >
@@ -289,8 +313,12 @@ export default function Onboarding({ storage, onLookAround }) {
                     onPress={() => goTo('/login')}
                     accessibilityRole="button"
                   >
-                    <Text style={s.primaryText}>Masuk</Text>
-                    <SolarIcon name="arrow-right" size={17} color={t.accentInk} />
+                    <View style={s.primaryLabel}>
+                      <Text style={s.primaryText}>Masuk</Text>
+                    </View>
+                    <View style={s.primaryIcon} pointerEvents="none">
+                      <SolarIcon name="arrow-right" size={17} color={t.accentInk} />
+                    </View>
                   </PressableScale>
                   <PressableScale
                     style={s.secondary}
@@ -330,15 +358,13 @@ export default function Onboarding({ storage, onLookAround }) {
         </View>
         <View style={s.nav}>
           {index > 0 ? (
-            <PressableScale
-              style={s.back}
-              onPress={() => goToSlide(index - 1)}
-              accessibilityRole="button"
-            >
-              <SolarIcon name="arrow-left" size={16} color={t.body} />
-              <Text style={s.backText}>Kembali</Text>
-            </PressableScale>
-          ) : null}
+            <BackButton position={index} goTo={goToSlide} t={t} s={s} />
+          ) : (
+            // PressableScale wraps its button in an Animated.View, so an auto
+            // margin on the button itself cannot push Lanjut right. The spacer
+            // is the flex item that holds the left of the row on slide 1.
+            <View style={s.navSpacer} />
+          )}
           {index < LAST ? (
             <PressableScale
               style={s.next}
@@ -424,12 +450,21 @@ const stylesFor = (t) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
       height: 48,
       borderRadius: t.radius.md,
       backgroundColor: t.accent,
     },
-    primaryText: { fontFamily: t.font.display, fontSize: 14, fontWeight: 'bold', color: t.accentInk },
+    // The arrow sits outside the flow, so the label is centred in the button
+    // rather than in the text-plus-icon group (which pushed it left).
+    primaryLabel: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    primaryIcon: { position: 'absolute', right: 16 },
+    primaryText: {
+      fontFamily: t.font.display,
+      fontSize: 14,
+      fontWeight: 'bold',
+      color: t.accentInk,
+      textAlign: 'center',
+    },
     secondary: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -439,20 +474,32 @@ const stylesFor = (t) =>
       borderColor: t.line3,
       backgroundColor: withAlpha(t.accent, 0.08),
     },
-    secondaryText: { fontFamily: t.font.display, fontSize: 14, fontWeight: 'bold', color: t.ink },
-    link: { alignSelf: 'center', paddingVertical: 6 },
-    linkText: { fontSize: 13, color: t.accentText, textDecorationLine: 'underline' },
+    secondaryText: {
+      fontFamily: t.font.display,
+      fontSize: 14,
+      fontWeight: 'bold',
+      color: t.ink,
+      textAlign: 'center',
+    },
+    link: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
+    linkText: {
+      fontSize: 13,
+      color: t.accentText,
+      textDecorationLine: 'underline',
+      textAlign: 'center',
+    },
     footer: { gap: t.spacing.card, paddingBottom: 12 },
     dots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
     nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    navSpacer: { flex: 1 },
     back: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
       gap: 6,
-      paddingHorizontal: 10,
-      height: 42,
+      paddingHorizontal: 12,
+      height: 44,
     },
-    backText: { fontSize: 13, color: t.body },
     next: {
       flexDirection: 'row',
       alignItems: 'center',

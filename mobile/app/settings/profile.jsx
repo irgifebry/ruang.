@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigation } from 'expo-router';
 
 import AppShell from '../../src/components/AppShell.jsx';
+import BackButton from '../../src/components/BackButton.jsx';
 import { Profile } from '../../src/screens/Profile.jsx';
 
 /**
@@ -26,6 +27,7 @@ export default function ProfileRoute() {
 
   return (
     <AppShell>
+      <BackButton fallback="/settings" />
       <Profile />
     </AppShell>
   );

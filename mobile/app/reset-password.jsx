@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 
+import BackButton from '../src/components/BackButton.jsx';
 import { ResetPassword } from '../src/screens/ResetPassword.jsx';
 
 /**
@@ -16,5 +17,10 @@ export default function ResetPasswordRoute() {
     navigation.setOptions?.({ headerShown: false });
   }, [navigation]);
 
-  return <ResetPassword params={params} />;
+  return (
+    <>
+      <BackButton fallback="/login" />
+      <ResetPassword params={params} />
+    </>
+  );
 }
