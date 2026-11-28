@@ -23,6 +23,10 @@ const stylesFor = (t) =>
     label: { fontFamily: t.font.display, fontSize: 13, fontWeight: '500', color: t.body },
     inputBase: {
       flex: 1,
+      // Every text/select field is a real tap target, not a 37px sliver. This
+      // is the one global fix: login, register, reset, settings and profile
+      // all share this base, so none of them needs its own override.
+      minHeight: 44,
       backgroundColor: t.shell,
       borderWidth: 1,
       borderRadius: t.radius.sm,
@@ -107,6 +111,18 @@ const stylesFor = (t) =>
 
 const inputStyles = (t, s, error) => ({ ...s.inputBase, ...(error ? s.inputError : s.inputOk) });
 
+/**
+ * A field's accessible name must outlive its placeholder: screen readers get
+ * `accessibilityLabel` on native and `aria-label` on web. Invalid state needs
+ * two props — React Native Web maps `accessibilityInvalid` to `aria-invalid`,
+ * but does not read `accessibilityState.invalid` at all.
+ */
+const fieldA11y = (label, error, accessibilityLabel) => ({
+  accessibilityLabel: accessibilityLabel ?? label,
+  accessibilityState: { invalid: !!error },
+  accessibilityInvalid: !!error,
+});
+
 /** Field label + its control + error/hint. */
 export function Field({ label, error, hint, children }) {
   const t = tokens(useTheme().resolved);
@@ -127,7 +143,7 @@ export function Field({ label, error, hint, children }) {
 }
 
 /** Text input. Mirrors the web `TextField`. */
-export function TextField({ label, value, onChange, error, hint, placeholder, maxLength, inputMode = 'default', inputStyle, ...rest }) {
+export function TextField({ label, value, onChange, error, hint, placeholder, maxLength, inputMode = 'default', inputStyle, accessibilityLabel, ...rest }) {
   const t = tokens(useTheme().resolved);
   const s = stylesFor(t);
   return (
@@ -142,6 +158,7 @@ export function TextField({ label, value, onChange, error, hint, placeholder, ma
         maxLength={maxLength}
         keyboardType={inputMode === 'numeric' ? 'numeric' : 'default'}
         {...rest}
+        {...fieldA11y(label, error, accessibilityLabel)}
       />
     </Field>
   );
@@ -152,7 +169,7 @@ export function TextField({ label, value, onChange, error, hint, placeholder, ma
  * than a numeric-typed field, so a pasted "12.500" reaches validation visible
  * instead of being silently discarded by the native number keyboard.
  */
-export function NumberField({ label, value, onChange, error, hint, size, align, ...rest }) {
+export function NumberField({ label, value, onChange, error, hint, size, align, accessibilityLabel, ...rest }) {
   const t = tokens(useTheme().resolved);
   const s = stylesFor(t);
   return (
@@ -166,20 +183,26 @@ export function NumberField({ label, value, onChange, error, hint, size, align, 
         {...(align === 'right' ? { textAlign: 'right', paddingLeft: 36 } : {})}
         {...(size ? { fontSize: size === 'lg' ? 24 : 13 } : {})}
         {...rest}
+        {...fieldA11y(label, error, accessibilityLabel)}
       />
     </Field>
   );
 }
 
 /** Select input — read-only display plus a modal sheet of the options. */
-export function SelectField({ label, value, onChange, error, hint, options, placeholder, ...rest }) {
+export function SelectField({ label, value, onChange, error, hint, options, placeholder, accessibilityLabel, ...rest }) {
   const t = tokens(useTheme().resolved);
   const s = stylesFor(t);
   const [open, setOpen] = useState(false);
   const selected = options?.find((o) => o.value === value);
   return (
     <Field label={label} error={error} hint={hint}>
-      <Pressable style={inputStyles(t, s, error)} onPress={() => setOpen(true)} {...rest}>
+      <Pressable
+        style={inputStyles(t, s, error)}
+        onPress={() => setOpen(true)}
+        {...rest}
+        {...fieldA11y(label, error, accessibilityLabel)}
+      >
         <Text style={selected ? s.selectText : s.selectPlaceholder}>
           {selected ? selected.label : placeholder}
         </Text>
@@ -228,6 +251,7 @@ export function Button({ children, busy, busyLabel, tone = 'lime', ...rest }) {
       ]}
       onPress={rest.onPress}
       disabled={busy || rest.disabled}
+      accessibilityRole="button"
       accessibilityState={{ busy: !!busy, disabled: !!(busy || rest.disabled) }}
     >
       <Text style={tone === 'danger' ? s.buttonTextDanger : s.buttonText}>
@@ -246,6 +270,7 @@ export function GhostButton({ children, ...rest }) {
       style={[s.ghost, rest.disabled && s.ghostDisabled]}
       onPress={rest.onPress}
       disabled={rest.disabled}
+      accessibilityRole="button"
       accessibilityState={{ disabled: !!rest.disabled }}
     >
       <Text style={s.ghostText}>{children}</Text>

@@ -30,7 +30,7 @@ test('the redesign keeps every auth handler and gate intact', () => {
   assert.match(source, /const notices = authNotices\(\{/);
   assert.match(source, /onPress=\{handleGoogle\}/);
   assert.match(source, /onPress=\{handleSubmit\}/);
-  assert.match(source, /if \(!isLogin && password\.length < 8\)/);
+  assert.match(source, /firstInvalidField, validateLogin, validateRegister/);
   // The native app has no captcha: the widget, its gate and the single-use
   // reset path are gone. The server identifies native requests by header.
   assert.doesNotMatch(source, /TurnstileWidget|captchaReady|TURNSTILE_SITE_KEY|resetCaptcha|captchaRef/);

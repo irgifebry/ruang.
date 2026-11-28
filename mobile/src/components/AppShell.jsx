@@ -116,7 +116,10 @@ const stylesFor = (t) =>
       borderColor: t.line3,
       borderRadius: t.radius.md,
       paddingHorizontal: 10,
-      paddingVertical: 6,
+      // The text is 13px; padding alone left a 31px-tall target. The border
+      // stays where it was drawn and the label is centred in a 44px hit area.
+      minHeight: 44,
+      justifyContent: 'center',
       marginBottom: t.spacing.card,
     },
     demoExitText: {

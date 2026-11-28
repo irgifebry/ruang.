@@ -269,7 +269,12 @@ export default function Onboarding({ storage, onLookAround }) {
     <View style={s.screen}>
       <View style={s.top}>
         <BrandMark size={28} />
-        <Pressable onPress={handleLookAround} hitSlop={10} accessibilityRole="link">
+        <Pressable
+          style={s.skipHit}
+          onPress={handleLookAround}
+          hitSlop={10}
+          accessibilityRole="link"
+        >
           <Text style={s.skip}>Lewati</Text>
         </Pressable>
       </View>
@@ -387,6 +392,15 @@ const stylesFor = (t) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.bg, paddingHorizontal: 20, paddingTop: 24 },
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    // "Lewati" is a short word; the text alone measured 41 × 17. The hit area,
+    // not the type size, is what a finger needs.
+    skipHit: {
+      minWidth: 44,
+      minHeight: 44,
+      paddingHorizontal: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     skip: { fontFamily: t.font.display, fontSize: 13, color: t.muted },
     pager: { flex: 1 },
     slide: { flex: 1, paddingTop: t.spacing.section, paddingBottom: 12 },
@@ -481,7 +495,13 @@ const stylesFor = (t) =>
       color: t.ink,
       textAlign: 'center',
     },
-    link: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
+    link: {
+      alignSelf: 'center',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 44,
+      paddingHorizontal: 8,
+    },
     linkText: {
       fontSize: 13,
       color: t.accentText,
@@ -505,7 +525,7 @@ const stylesFor = (t) =>
       alignItems: 'center',
       gap: 8,
       paddingHorizontal: 16,
-      height: 42,
+      minHeight: 44,
       borderRadius: t.radius.md,
       backgroundColor: t.accent,
     },

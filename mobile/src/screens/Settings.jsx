@@ -251,7 +251,7 @@ function SettingsContent({ data, client, reload, patchData, syncError, isDemo })
             <View style={s.formHead}>
               <Text style={s.formKicker}>{editingId ? 'Ubah kategori' : 'Kategori baru'}</Text>
               {editingId ? (
-                <Pressable onPress={cancelEdit} accessibilityRole="button">
+                <Pressable style={s.cancelButton} onPress={cancelEdit} accessibilityRole="button">
                   <Text style={s.cancelText}>Batal</Text>
                 </Pressable>
               ) : null}
@@ -313,14 +313,26 @@ function SettingsContent({ data, client, reload, patchData, syncError, isDemo })
 
             <View style={s.formActions}>
               <View style={s.submitWrap}>
-                <Button
-                  onPress={handleSubmit}
-                  busy={busy}
-                  busyLabel="Menyimpan..."
-                  disabled={isDemo}
-                >
-                  {editingId ? 'Simpan perubahan' : 'Tambah kategori'}
-                </Button>
+                {isDemo ? (
+                  // The shared Button has no accessibilityRole, so its locked
+                  // state reads as "generic [disabled] clickable" to a screen
+                  // reader. Keep the same disabled behaviour but give the demo
+                  // control a real button role and a proper hit area.
+                  <Pressable
+                    style={[s.submitButton, s.disabled]}
+                    disabled
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: true }}
+                  >
+                    <Text style={s.submitButtonText}>
+                      {editingId ? 'Simpan perubahan' : 'Tambah kategori'}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Button onPress={handleSubmit} busy={busy} busyLabel="Menyimpan...">
+                    {editingId ? 'Simpan perubahan' : 'Tambah kategori'}
+                  </Button>
+                )}
               </View>
               {editingId ? (
                 <GhostButton onPress={cancelEdit}>Batal</GhostButton>
@@ -445,7 +457,7 @@ const stylesFor = (t) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      height: 42,
+      minHeight: 44,
       paddingHorizontal: 18,
       borderRadius: t.radius.md,
       backgroundColor: t.accent,
@@ -491,6 +503,7 @@ const stylesFor = (t) =>
       color: t.muted,
       textTransform: 'uppercase',
     },
+    cancelButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
     cancelText: { fontSize: 12, color: t.muted },
     fields: { gap: 12 },
     colorBlock: { gap: 9 },
@@ -510,6 +523,16 @@ const stylesFor = (t) =>
     },
     formActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, alignItems: 'center' },
     submitWrap: { flexGrow: 1, flexBasis: 160 },
+    submitButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 44,
+      paddingHorizontal: 18,
+      borderRadius: t.radius.md,
+      backgroundColor: t.accent,
+    },
+    submitButtonText: { color: t.accentInk, fontWeight: 'bold', fontSize: 13 },
 
     rows: { borderTopWidth: 1, borderColor: t.line },
     row: {
@@ -538,6 +561,7 @@ const stylesFor = (t) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
+      minHeight: 44,
       paddingVertical: 12,
       borderTopWidth: 1,
       borderColor: t.line,

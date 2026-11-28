@@ -614,7 +614,7 @@ const stylesFor = (t) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      height: 42,
+      minHeight: 44,
       paddingHorizontal: 18,
       borderRadius: t.radius.md,
       backgroundColor: t.accent,
@@ -699,8 +699,16 @@ const stylesFor = (t) =>
       color: t.ink,
     },
 
-    // Links
-    link: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
+    // Links. The label is 12px but the tap area must be 44px tall — previously
+    // "Atur anggaran" and "Semua" measured 14px and were easy to miss.
+    link: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      flexShrink: 0,
+      minHeight: 44,
+      paddingHorizontal: 4,
+    },
     linkText: { fontSize: 12, color: t.body },
     inlineLink: { fontSize: 12, color: t.accentText, textDecorationLine: 'underline' },
 

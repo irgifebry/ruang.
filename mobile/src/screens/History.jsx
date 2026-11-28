@@ -289,8 +289,8 @@ const stylesFor = (t) =>
     summaryPanel: { flex: 1, minWidth: 0, paddingVertical: 16, paddingHorizontal: 14 },
     summaryLabel: {
       fontFamily: t.font.mono,
-      fontSize: 10,
-      letterSpacing: 0.5,
+      fontSize: 11,
+      letterSpacing: 0.4,
       textTransform: 'uppercase',
       color: t.subtle,
       marginBottom: 7,
@@ -351,8 +351,10 @@ const stylesFor = (t) =>
     statCell: { flex: 1, minWidth: 0 },
     statLabel: {
       fontFamily: t.font.mono,
-      fontSize: 10,
-      letterSpacing: 0.9,
+      fontSize: 11,
+      // The wider glyphs need less air between them, or "KELUAR · 30% MASUK"
+      // wraps inside the half-width cell on a 390px screen.
+      letterSpacing: 0.5,
       textTransform: 'uppercase',
       color: t.subtle,
       marginBottom: 5,

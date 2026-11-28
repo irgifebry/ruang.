@@ -42,6 +42,7 @@ import {
   firstParam,
   GOOGLE_ERROR,
 } from '../shared/auth-flow.js';
+import { firstInvalidField, validateLogin, validateRegister } from '../shared/auth-validation.js';
 import { FAVICON_GLYPH } from '../theme/favicon.js';
 import { GOOGLE_COLORS, GOOGLE_PATHS, tokens, withAlpha } from '../theme/tokens.js';
 import { useTheme } from '../theme/useTheme.js';
@@ -80,6 +81,20 @@ export default function AuthScreen({ mode = 'login', params = {} }) {
   const [notice, setNotice] = useState(null);
   const [idleDismissed, setIdleDismissed] = useState(false);
   const [focused, setFocused] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({ email: null, password: null });
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+
+  // Typing clears just that field's message; the form-level line stays put for
+  // a real server failure until the next submit.
+  const changeEmail = (value) => {
+    setEmail(value);
+    setFieldErrors((previous) => (previous.email ? { ...previous, email: null } : previous));
+  };
+  const changePassword = (value) => {
+    setPassword(value);
+    setFieldErrors((previous) => (previous.password ? { ...previous, password: null } : previous));
+  };
 
   // Two one-shot animations: the header eases up on mount, the CTA only reacts
   // to a press. Neither loops — a constant animation would drain the battery.
@@ -139,16 +154,13 @@ export default function AuthScreen({ mode = 'login', params = {} }) {
     setNotice(null);
 
     const cleanEmail = email.trim();
-    if (!cleanEmail || !password) {
-      setFormError(
-        isLogin
-          ? 'Email atau kata sandi tidak cocok. Periksa lagi lalu coba masuk.'
-          : 'Isi email dan kata sandi dengan benar.',
-      );
-      return;
-    }
-    if (!isLogin && password.length < 8) {
-      setFormError('Kata sandi minimal 8 karakter.');
+    const errors = isLogin
+      ? validateLogin({ email: cleanEmail, password })
+      : validateRegister({ email: cleanEmail, password });
+    setFieldErrors(errors);
+    const first = firstInvalidField(errors, ['email', 'password']);
+    if (first) {
+      (first === 'email' ? emailRef : passwordRef).current?.focus();
       return;
     }
 
@@ -288,9 +300,11 @@ export default function AuthScreen({ mode = 'login', params = {} }) {
           </View>
 
           <TextField
+            ref={emailRef}
             label="Email"
             value={email}
-            onChange={setEmail}
+            onChange={changeEmail}
+            error={fieldErrors.email}
             placeholder="nama@email.com"
             autoCapitalize="none"
             autoCorrect={false}
@@ -315,9 +329,11 @@ export default function AuthScreen({ mode = 'login', params = {} }) {
 
           <View style={s.passwordWrap}>
             <TextField
+              ref={passwordRef}
               label="Kata sandi"
               value={password}
-              onChange={setPassword}
+              onChange={changePassword}
+              error={fieldErrors.password}
               placeholder="Minimal 8 karakter"
               secureTextEntry={!showPassword}
               textContentType={isLogin ? 'password' : 'newPassword'}
@@ -525,7 +541,14 @@ const stylesFor = (t) =>
     },
     // Applied on top of the field's base border, so only the colour changes.
     inputFocused: { borderColor: t.accent },
-    forgot: { alignSelf: 'flex-end', marginTop: -6 },
+    // A 12px label still reads at 12px; the tap area is what grows to 44.
+    forgot: {
+      alignSelf: 'flex-end',
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingHorizontal: 4,
+      marginTop: -6,
+    },
     forgotText: { fontSize: 12, color: t.muted },
     passwordWrap: { position: 'relative' },
     eye: {
@@ -549,7 +572,7 @@ const stylesFor = (t) =>
       backgroundColor: t.accent,
     },
     buttonText: { color: t.accentInk, fontWeight: 'bold', fontSize: 14 },
-    switchMode: { alignSelf: 'center', paddingVertical: 6 },
+    switchMode: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingVertical: 6 },
     switchText: { fontSize: 12, lineHeight: 19, color: t.subtle, textAlign: 'center' },
     switchAccent: { fontSize: 12, lineHeight: 19, color: t.accentText },
     footer: {

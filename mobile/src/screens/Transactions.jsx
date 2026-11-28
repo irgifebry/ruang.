@@ -616,7 +616,7 @@ const stylesFor = (t) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      height: 42,
+      minHeight: 44,
       paddingHorizontal: 18,
       borderRadius: t.radius.md,
       backgroundColor: t.accent,

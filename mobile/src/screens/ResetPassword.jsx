@@ -12,8 +12,8 @@
  * so the screen only needs the query value handed down by the route.
  */
 
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { requestPasswordReset, resetPassword } from '../api/auth.js';
@@ -21,6 +21,7 @@ import { Button, FormMessage, TextField } from '../components/form.jsx';
 import { Panel } from '../components/ui.jsx';
 import { useSession } from '../state/SessionProvider.jsx';
 import { firstParam } from '../shared/auth-flow.js';
+import { firstInvalidField, validateResetRequest, validateResetUpdate } from '../shared/auth-validation.js';
 import { isValidResetToken } from '../shared/reset-token.js';
 import { tokens } from '../theme/tokens.js';
 import { useTheme } from '../theme/useTheme.js';
@@ -48,6 +49,18 @@ export default function ResetPassword({ params = {} }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({ email: null, password: null, confirm: null });
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
+
+  const changeField = (field, setValue) => (value) => {
+    setValue(value);
+    setFieldErrors((previous) => (previous[field] ? { ...previous, [field]: null } : previous));
+  };
+  const changeEmail = changeField('email', setEmail);
+  const changePassword = changeField('password', setPassword);
+  const changeConfirm = changeField('confirm', setConfirm);
 
   useEffect(() => {
     // No token: ask for an email. A valid token: ask for a new password. A
@@ -56,23 +69,26 @@ export default function ResetPassword({ params = {} }) {
     setInvalidToken(Boolean(token) && !isValidResetToken(token));
     setError(null);
     setSuccess(null);
+    setFieldErrors({ email: null, password: null, confirm: null });
   }, [token]);
 
   const handleRequest = async () => {
     if (busy) return;
-    setBusy(true);
     setError(null);
     setSuccess(null);
 
     const cleanEmail = email.trim();
-    // The form is `noValidate` on the web too, so native bubbles never appear.
-    // Check here rather than surfacing Better Auth's internal field-path error.
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError('Isi alamat email dengan benar.');
-      setBusy(false);
+    // The web form is `noValidate` too, so native bubbles never appear. Check
+    // here rather than surfacing Better Auth's internal field-path error — and
+    // keep the message beside the field instead of in the form-level line.
+    const errors = validateResetRequest({ email: cleanEmail });
+    setFieldErrors(errors);
+    if (firstInvalidField(errors, ['email'])) {
+      emailRef.current?.focus();
       return;
     }
 
+    setBusy(true);
     try {
       await requestPasswordReset(session.client, {
         email: cleanEmail,
@@ -96,12 +112,12 @@ export default function ResetPassword({ params = {} }) {
       setError(INVALID_LINK);
       return;
     }
-    if (password.length < 8) {
-      setError('Kata sandi baru minimal 8 karakter.');
-      return;
-    }
-    if (password !== confirm) {
-      setError('Konfirmasi kata sandi tidak cocok.');
+
+    const errors = validateResetUpdate({ password, confirm });
+    setFieldErrors(errors);
+    const first = firstInvalidField(errors, ['password', 'confirm']);
+    if (first) {
+      (first === 'password' ? passwordRef : confirmRef).current?.focus();
       return;
     }
 
@@ -145,18 +161,22 @@ export default function ResetPassword({ params = {} }) {
         ) : updating ? (
           <View style={s.fields}>
             <TextField
+              ref={passwordRef}
               label="Kata sandi baru"
               value={password}
-              onChange={setPassword}
+              onChange={changePassword}
+              error={fieldErrors.password}
               placeholder="Minimal 8 karakter"
               secureTextEntry
               textContentType="newPassword"
               maxLength={128}
             />
             <TextField
+              ref={confirmRef}
               label="Ulangi kata sandi baru"
               value={confirm}
-              onChange={setConfirm}
+              onChange={changeConfirm}
+              error={fieldErrors.confirm}
               placeholder="Ketik ulang kata sandi"
               secureTextEntry
               textContentType="newPassword"
@@ -170,9 +190,11 @@ export default function ResetPassword({ params = {} }) {
         ) : (
           <View style={s.fields}>
             <TextField
+              ref={emailRef}
               label="Email"
               value={email}
-              onChange={setEmail}
+              onChange={changeEmail}
+              error={fieldErrors.email}
               placeholder="nama@email.com"
               autoCapitalize="none"
               autoCorrect={false}
@@ -188,16 +210,15 @@ export default function ResetPassword({ params = {} }) {
         )}
 
         <View style={s.footer}>
-          <Text style={s.footerText}>
-            Ingat kata sandimu?{' '}
-            <Text
-              style={s.link}
-              onPress={() => router.replace('/login')}
-              accessibilityRole="link"
-            >
-              Kembali ke halaman masuk
-            </Text>
-          </Text>
+          <Text style={s.footerText}>Ingat kata sandimu?</Text>
+          {/* The label stays 12px; its Pressable is the 44px tap target. */}
+          <Pressable
+            style={s.linkPress}
+            onPress={() => router.replace('/login')}
+            accessibilityRole="link"
+          >
+            <Text style={s.link}>Kembali ke halaman masuk</Text>
+          </Pressable>
         </View>
       </Panel>
     </ScrollView>
@@ -242,11 +263,16 @@ const stylesFor = (t) =>
       paddingVertical: 11,
     },
     footer: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'center',
       marginTop: t.spacing.card,
       paddingTop: 14,
       borderTopWidth: 1,
       borderTopColor: t.line,
     },
     footerText: { fontSize: 12, lineHeight: 19, color: t.subtle, textAlign: 'center' },
-    link: { color: t.accentText },
+    linkPress: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+    link: { fontSize: 12, color: t.accentText },
   });

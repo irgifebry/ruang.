@@ -412,9 +412,16 @@ test('the reset-password mode follows a deep link delivered while mounted', () =
 });
 
 test('register rejects a short password before sending any request', () => {
+  const screen = read('src/screens/AuthScreen.jsx');
   assert.match(
-    read('src/screens/AuthScreen.jsx'),
-    /if \(!isLogin && password\.length < 8\) \{\s*setFormError\('Kata sandi minimal 8 karakter\.'\);\s*return;\s*\}/,
+    screen,
+    /validateRegister\(\{ email: cleanEmail, password \}\)/,
+    'the screen must gate sign-up through the shared validator',
+  );
+  // The rule itself lives in the pure helper, pinned by auth-validation.test.mjs.
+  assert.match(
+    read('src/shared/auth-validation.js'),
+    /passwordError\(password, MIN_PASSWORD_LENGTH\)/,
   );
 });
 
