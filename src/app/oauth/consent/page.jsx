@@ -11,7 +11,7 @@ import { LoadingState, Panel } from '@/components/ui';
 /**
  * OAuth authorization consent screen.
  *
- * The proxy lets guests reach this route (`src/lib/middleware.ts`) so the whole
+ * The proxy lets guests reach this route (`src/proxy.ts`) so the whole
  * request, including `next`, can be carried through sign-in; the middleware
  * cannot do the redirect itself because whether a session exists in the
  * browser is only known here. Scopes are shown verbatim from the query string

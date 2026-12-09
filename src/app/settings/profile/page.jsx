@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchLedger, updateProfile } from '@/lib/ledger';
 import { applyProfileWrite } from '@/lib/optimistic-ledger';
 import { useLedgerData, useMutation } from '@/hooks/useLedgerData';
@@ -8,7 +8,6 @@ import { useTheme } from '@/lib/theme';
 import { THEMES, THEME_SWATCH } from '@/lib/theme-presets';
 import { avatarUrl } from '@/lib/avatar';
 import { refreshProfile } from '@/hooks/useProfile';
-import { createClient } from '@/lib/client';
 import { getSharedSession } from '@/lib/auth-client';
 import { Button, FormMessage, GhostButton, TextField } from '@/components/form';
 import { PasswordPanel } from '@/components/PasswordPanel';
@@ -20,7 +19,7 @@ import { ErrorState, LoadingState, Panel } from '@/components/ui';
  *
  * Everything here writes through `updateProfile`, which is the only writer for
  * `profiles`. The page used to issue its own `supabase.from('profiles').update()`
- * and throw the returned error away, so a failed save reported success � and it
+ * and throw the returned error away, so a failed save reported success — and it
  * wrote a `name` column that did not exist in the schema at all.
  *
  * The theme is applied optimistically through `useTheme` and then persisted. The
@@ -44,7 +43,6 @@ const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 function ProfileContent({ data, reload, patchData }) {
   const { profile } = data;
   const theme = useTheme();
-  const supabase = useMemo(() => createClient(), []);
   const fileInput = useRef(null);
 
   const [name, setName] = useState(profile?.name ?? '');
@@ -77,7 +75,7 @@ function ProfileContent({ data, reload, patchData }) {
       return;
     }
 
-    const ok = await run(() => updateProfile(supabase, { name: trimmed }));
+    const ok = await run(() => updateProfile({ name: trimmed }));
     if (!ok) return;
 
     patchData((current) => applyProfileWrite(current, { name: trimmed }));
@@ -145,7 +143,7 @@ function ProfileContent({ data, reload, patchData }) {
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || 'Gagal menghapus foto.');
       }
-      await updateProfile(supabase, { provider_image: null });
+      await updateProfile({ provider_image: null });
       patchData((current) => applyProfileWrite(current, { avatar_path: null, provider_image: null }));
       setAvatarVersion((v) => v + 1);
       refreshProfile();
@@ -162,7 +160,7 @@ function ProfileContent({ data, reload, patchData }) {
     theme?.update(patch);
     patchData((current) => applyProfileWrite(current, patch));
     try {
-      await updateProfile(supabase, patch);
+      await updateProfile(patch);
     } catch {
       setAvatarError('Penampilan gagal disimpan di server.');
     }

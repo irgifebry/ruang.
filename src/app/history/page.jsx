@@ -108,7 +108,7 @@ export default function HistoryPage() {
                       <div className="h-[5px] bg-ruang-track rounded-[2px] overflow-hidden">
                         <span
                           className={`bar-grow block h-full ${row.saved < 0 ? 'bg-ruang-danger' : 'bg-ruang-accent'}`}
-                          style={{ width: `${ratioPercent(row.spent, row.inflow)}%` }}
+                          style={{ width: `${ratioPercent(row.spent, Math.max(row.inflow, row.spent))}%` }}
                         />
                       </div>
                       {/* Four facts, two lines. They were three spans in one `flex-wrap` plus a

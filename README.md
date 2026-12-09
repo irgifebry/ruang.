@@ -73,16 +73,20 @@ supabase link --project-ref <ref>
 supabase db push        # project yang sudah punya migration
 ```
 
-Tabel: `profiles`, `budgets`, `expenses`, `incomes` — semuanya memakai RLS. Di
-project yang sudah dideploy RLS aktif tanpa policy, jadi tabel tidak bisa dibaca
-lewat PostgREST dengan publishable key; `schema.sql` memuat policy berbasis
-kepemilikan untuk project baru. Tidak ada tabel yang terbuka untuk `anon`.
+Tabel: `profiles`, `budgets`, `expenses`, `incomes` — semuanya memakai RLS. RLS
+aktif **tanpa policy**, baik di project baru maupun yang sudah dideploy: id user
+adalah `text` milik Better Auth, sedangkan `auth.uid()` mengembalikan `uuid`, jadi
+policy kepemilikan berbasis `auth.uid()` tidak akan pernah cocok. Semua akses
+lewat `/api/*` (plus `/api/auth/*`) dengan koneksi database privileged di
+`src/lib/db.js`. Jangan menambah policy `auth.uid()`.
 
 Perubahan inkremental untuk project yang sudah berjalan ada di
-`supabase/migrations/`. Migration `20261122_incomes_only.sql` mengubah baris
-`salary_records` lama menjadi baris `incomes` (deskripsi dan sumber "Gaji") lebih
-dulu, lalu menghapus tabel `salary_records` dan kolom `profiles.salary`. Migration
-ini hanya ditulis — menjalankannya ke project deployed adalah keputusan terpisah.
+`supabase/migrations/` (mulai `20261209090000`). File sebelum 2026-12-09
+dipindahkan ke `supabase/legacy-migrations/` dan **tidak boleh dijalankan ulang**:
+project deployed mencatatnya dengan versi yang berbeda, dan
+`20261122_incomes_only.sql` akan gagal karena `salary_records` sudah tidak ada.
+File lama itu hanya referensi; `supabase/legacy-migrations/README.md` menjelaskan
+alasannya.
 
 User Better Auth tidak pernah menulis ke `auth.users`, jadi trigger
 `on_auth_user_created` tidak aktif; yang dipakai adalah `on_better_user_created`.
@@ -190,7 +194,7 @@ presentational.
 
 ```bash
 npm test           # seluruh test (logika + render)
-npm run test:logic # ledger + safe-redirect
+npm run test:logic # ledger only
 npm run test:render
 ```
 
@@ -212,12 +216,9 @@ Suite berjalan tanpa dependensi tambahan — Babel-nya dipinjam dari Next.
 `next build` hanya membuktikan modul bisa di-parse, bukan bahwa mereka merender —
 itulah yang ditutup `render.test.jsx`.
 
-E2E (butuh jaringan + kredensial, tidak masuk `npm test`):
-
-```bash
-node tests/e2e-signup.mjs
-node tests/e2e-pages.mjs http://localhost:3000 <email> <password>
-```
+Script E2E lama (`e2e-signup.mjs`, `e2e-pages.mjs`) sudah dihapus: keduanya masih
+masuk lewat Supabase Auth, yang tidak lagi dipakai aplikasi ini. Belum ada
+pengganti berbasis Better Auth.
 
 ## Deploy
 

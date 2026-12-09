@@ -66,11 +66,8 @@ src/
     DeleteAccountPanel.jsx  Account deletion, a panel on /settings/profile
     idle-logout.jsx      Idle auto-logout, mounted on every route by AppShell
   lib/
-    client.ts          Browser Supabase client — Storage getPublicUrl only
-    server.ts          Server Supabase client from the Supabase-Auth era; unused
     auth.js            Better Auth instance (email/password + Google, bcrypt, Resend)
     auth-client.js     Browser Better Auth client (signIn, signUp, signInSocial)
-    middleware.ts      updateSession() — called by proxy.ts
     ledger.js          All Postgres reads/writes + validation
     money.js           Rupiah format, dates, cashflow + budget summaries
     account.js         Account-level client calls
@@ -185,10 +182,10 @@ scripts/
 - **`supabase/schema.sql`** is the source of truth for new projects and now
   mirrors the deployed shape — Better Auth's `public."user"` with text ids, not
   the old uuid/`auth.users` scaffold. **`supabase/migrations/`** has incremental
-  changes for existing projects. `20261122_incomes_only.sql` converts each old
-  `salary_records` row into an `incomes` row (description and source "Gaji"),
-  then drops `salary_records` and `profiles.salary`. It is written, not run
-  automatically — executing it is a separate decision.
+  changes for existing projects, starting at `20261209090000`. The pre-2026-12-09
+  files live in `supabase/legacy-migrations/` and must never be re-run: the
+  deployed project recorded them under different version timestamps, and
+  `20261122_incomes_only.sql` would fail now that `salary_records` is gone.
 - Tables: `profiles`, `budgets`, `expenses`, `incomes` — all with RLS. On both
   a fresh install and the deployed project RLS is on with **no policies**, so
   neither `anon` nor `authenticated` can reach a row over PostgREST with the
@@ -196,6 +193,11 @@ scripts/
   uuid while `user_id` is a text Better Auth id, so such a policy would match
   nothing instead of protecting anything. All access goes through `/api/*`
   with a privileged database client, which scopes every query by `userId`.
+- **The deployed database has three unused feature tables** (`savings_goals`,
+  `goal_contributions`, `recurring_rules`) from an unmerged experiment. No app
+  code reads them and they are absent from `schema.sql`; RLS is on with no
+  policies. `savings_goals` holds one real row, so they are kept rather than
+  dropped. Do not build on them without adopting them in `schema.sql` first.
 - **`incomes` is the single money-in record**: `description`, an optional
   free-text `source`, `amount`, `received_on`, `created_at`. Money in is never
   modelled as a fixed monthly figure, and `budgets` are plain category envelopes
@@ -304,11 +306,13 @@ Rotating a Google client secret: Cloud Console → Credentials → edit → rese
   which clears `deletion_requested_at` or, past the deadline, destroys the
   account and returns `false` so no session is created. Do not add a "cancel"
   button elsewhere: the sessions are revoked on request, so there is no page
-  left to put it on. The hook **fails open** — a failed sweep query must never
-  lock every user out of signing in.
+  left to put it on. The hook **fails open on a read error** so a broken sweep
+  query never locks every user out, but once an account is known to be past its
+  deadline it **fails closed**: a failed purge refuses the session instead of
+  handing back the old account. The cron is still the backstop.
 - **The render tests cannot load `.ts` files or `next/navigation`.**
   `tests/jsx-hooks.mjs` resolves `.js`/`.jsx` only, so a component imported by
-  `tests/render.test.jsx` must not reach `src/lib/client.ts` transitively, and
+  `tests/render.test.jsx` must not import a `.ts` module transitively, and
   must navigate with `window.location` rather than the router if it is to stay
   testable. `DeleteAccountPanel` is a rendered component for that reason.
   Keep presentational components behind injected props.

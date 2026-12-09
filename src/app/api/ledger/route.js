@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import crypto from 'node:crypto';
 import { auth } from '@/lib/auth';
+import { getAuthoritativeSession } from '@/lib/auth-session';
 import { getPool } from '@/lib/db';
 import {
   isRecord,
@@ -33,6 +34,45 @@ const PROFILE_SELECT = `
 
 function errorResponse(message, status = 400) {
   return NextResponse.json({ error: message }, { status });
+}
+
+/**
+ * Actions that change a row.
+ *
+ * Reads may be answered from the five-minute cookie cache; these may not. A
+ * session revoked in another tab, or by the deletion sweep, must not be able to
+ * write for the rest of the cache window, so they are re-checked against the
+ * database before the switch below runs them.
+ */
+const WRITE_ACTIONS = new Set([
+  'createExpense',
+  'updateExpense',
+  'deleteExpense',
+  'createIncome',
+  'updateIncome',
+  'deleteIncome',
+  'createBudget',
+  'updateBudget',
+  'deleteBudget',
+  'updateProfile',
+]);
+
+/**
+ * Whether a ledger date falls before the month the account was created.
+ *
+ * The transactions UI already refuses this, but the UI is not the boundary: a
+ * request written by hand could still post a 1990 expense. `expenses` has a
+ * database trigger for it on the deployed project; `incomes` has none, and a
+ * fresh install has neither. One indexed primary-key read per write closes the
+ * gap for both tables and gives the user a sentence instead of a 500.
+ */
+async function dateBeforeAccountMonth(pool, userId, date) {
+  const { rows } = await pool.query(
+    `SELECT 1 FROM profiles
+      WHERE id = $1 AND $2::date < date_trunc('month', created_at)::date`,
+    [userId, date]
+  );
+  return rows.length > 0;
 }
 
 async function readJsonBody(request, maxBytes) {
@@ -104,6 +144,19 @@ export async function POST(request) {
     if (!isRecord(body)) return errorResponse('Data permintaan tidak valid.');
     const { action } = body;
     if (typeof action !== 'string') return errorResponse('Aksi tidak dikenal.');
+
+    // The session above may have come from the cookie cache. For a write, ask
+    // the database again: a revoked session must not keep writing until the
+    // cache expires. A read keeps the cheap answer.
+    if (WRITE_ACTIONS.has(action)) {
+      const fresh = await getAuthoritativeSession(await headers());
+      if (!fresh?.user) {
+        return NextResponse.json(
+          { error: 'Sesi tidak ditemukan. Silakan masuk kembali.' },
+          { status: 401 }
+        );
+      }
+    }
 
     switch (action) {
       case 'fetchLedger': {
@@ -241,6 +294,9 @@ export async function POST(request) {
       case 'createExpense': {
         const { input } = body;
         if (!validExpense(input)) return errorResponse('Data pengeluaran tidak valid.');
+        if (await dateBeforeAccountMonth(pool, userId, input.spentOn)) {
+          return errorResponse('Tanggal tidak boleh sebelum bulan pembuatan akun.');
+        }
         const id = crypto.randomUUID();
         const result = await pool.query(
           `INSERT INTO expenses (id, user_id, category_id, description, amount, spent_on)
@@ -256,6 +312,9 @@ export async function POST(request) {
       case 'updateExpense': {
         const { id, input } = body;
         if (!validId(id) || !validExpense(input)) return errorResponse('Data pengeluaran tidak valid.');
+        if (await dateBeforeAccountMonth(pool, userId, input.spentOn)) {
+          return errorResponse('Tanggal tidak boleh sebelum bulan pembuatan akun.');
+        }
         const result = await pool.query(
           `UPDATE expenses
           SET category_id = $1, description = $2, amount = $3, spent_on = $4
@@ -278,6 +337,9 @@ export async function POST(request) {
       case 'createIncome': {
         const { input } = body;
         if (!validIncome(input)) return errorResponse('Data pemasukan tidak valid.');
+        if (await dateBeforeAccountMonth(pool, userId, input.receivedOn)) {
+          return errorResponse('Tanggal tidak boleh sebelum bulan pembuatan akun.');
+        }
         const id = crypto.randomUUID();
         await pool.query(
           `INSERT INTO incomes (id, user_id, description, source, amount, received_on)
@@ -299,6 +361,9 @@ export async function POST(request) {
       case 'updateIncome': {
         const { id, input } = body;
         if (!validId(id) || !validIncome(input)) return errorResponse('Data pemasukan tidak valid.');
+        if (await dateBeforeAccountMonth(pool, userId, input.receivedOn)) {
+          return errorResponse('Tanggal tidak boleh sebelum bulan pembuatan akun.');
+        }
         const result = await pool.query(
           `UPDATE incomes
            SET description = $1, source = $2, amount = $3, received_on = $4
@@ -321,11 +386,18 @@ export async function POST(request) {
         const { input } = body;
         if (!validBudget(input)) return errorResponse('Data kategori tidak valid.');
         const id = crypto.randomUUID();
-        await pool.query(
-          `INSERT INTO budgets (id, user_id, name, monthly_limit, color)
-          VALUES ($1, $2, $3, $4, $5)`,
-          [id, userId, input.name.trim(), input.monthlyLimit, input.color]
-        );
+        try {
+          await pool.query(
+            `INSERT INTO budgets (id, user_id, name, monthly_limit, color)
+            VALUES ($1, $2, $3, $4, $5)`,
+            [id, userId, input.name.trim(), input.monthlyLimit, input.color]
+          );
+        } catch (error) {
+          // The partial unique index on (user_id, lower(name)) is the real
+          // duplicate check; the client-side one can be stale.
+          if (error?.code === '23505') return errorResponse('Kategori dengan nama itu sudah ada.', 409);
+          throw error;
+        }
         return NextResponse.json({ success: true, id });
       }
 
@@ -333,12 +405,18 @@ export async function POST(request) {
         const { id, input } = body;
         if (!validId(id) || !validBudget(input)) return errorResponse('Data kategori tidak valid.');
 
-        const result = await pool.query(
-          `UPDATE budgets
-          SET name = $1, monthly_limit = $2, color = $3
-          WHERE id = $4 AND user_id = $5 AND archived_at IS NULL`,
-          [input.name.trim(), input.monthlyLimit, input.color, id, userId]
-        );
+        let result;
+        try {
+          result = await pool.query(
+            `UPDATE budgets
+            SET name = $1, monthly_limit = $2, color = $3
+            WHERE id = $4 AND user_id = $5 AND archived_at IS NULL`,
+            [input.name.trim(), input.monthlyLimit, input.color, id, userId]
+          );
+        } catch (error) {
+          if (error?.code === '23505') return errorResponse('Kategori dengan nama itu sudah ada.', 409);
+          throw error;
+        }
         if (!result.rowCount) return errorResponse('Kategori tidak ditemukan.', 404);
         return NextResponse.json({ success: true });
       }

@@ -53,8 +53,12 @@ test('every sensitive endpoint gates on the authoritative session helper', () =>
   assert.ok((avatarRoute.match(/await currentUser\(request\)/g) ?? []).length >= 2);
 });
 
-test('/api/ledger deliberately stays on the cached session', () => {
-  assert.doesNotMatch(ledgerRoute, /getAuthoritativeSession/);
+test('/api/ledger re-checks the authoritative session before a write', () => {
+  // Reads keep the cheap cookie-cache read; every state-changing action is
+  // gated again on a fresh database read.
+  assert.match(ledgerRoute, /getAuthoritativeSession/);
+  assert.match(ledgerRoute, /WRITE_ACTIONS\.has\(action\)/);
+  assert.match(ledgerRoute, /const fresh = await getAuthoritativeSession\(await headers\(\)\)/);
 });
 
 test('the purge re-checks the flag and the deadline inside the delete transaction', () => {
@@ -135,22 +139,27 @@ test('a flag cleared after the select stops the purge before any DELETE', () => 
   assert.equal(due.rolledBack, false);
 });
 
-test('salary is gone from account deletion bookkeeping', () => {
-  assert.doesNotMatch(purge, /salary_records/);
+test('the live salary table is gone, and its legacy backup is purged too', () => {
+  assert.doesNotMatch(purge, /DELETE FROM salary_records\b/);
   assert.doesNotMatch(deletion, /salary_records/);
   assert.match(purge, /DELETE FROM incomes WHERE user_id = \$1/);
+  // The pre-incomes backup has no FK, so the user delete never reaches it.
+  assert.match(purge, /DELETE FROM public\.salary_records_backup_20261122 WHERE user_id = \$1/);
 });
 
-test('a refreshed session also reconciles a pending deletion, fail-open', () => {
-  assert.match(auth, /create: \{ before: reconcileBeforeSession \}/);
-  assert.match(auth, /update: \{ before: reconcileBeforeSession \}/);
+test('a refreshed session reconciles a pending deletion without cancelling it', () => {
+  assert.match(auth, /create: \{ before: \(session\) => reconcileBeforeSession\(session, 'create'\) \}/);
+  assert.match(auth, /update: \{ before: \(session\) => reconcileBeforeSession\(session, 'update'\) \}/);
   const helper = auth.slice(auth.indexOf('async function reconcileBeforeSession'), auth.indexOf('export const auth'));
   assert.match(helper, /try \{/);
   assert.match(helper, /return false/);
   assert.match(helper, /catch \(error\)/);
   assert.match(helper, /console\.error/);
-  // A hook that throws must never lock every user out.
+  // A hook that throws must never lock every user out...
   assert.match(helper, /return undefined/);
+  // ...but once the flag is known, a failed purge must refuse the session.
+  assert.match(helper, /outcome === 'blocked'/);
+  assert.match(helper, /outcome === 'deleted'/);
 });
 
 test('the reset email escapes the URL before it touches the HTML', () => {

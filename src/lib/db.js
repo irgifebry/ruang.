@@ -26,6 +26,11 @@ export function getPool() {
       // never resolves.
       connectionTimeoutMillis: 5_000,
 
+      // A reachable database can still make one request wait forever on a lock
+      // or a pathological plan. Fifteen seconds is far beyond any query this
+      // app issues; past it the request should fail and say so.
+      statement_timeout: 15_000,
+
       // Identifies this app's connections in `pg_stat_activity`. Note that
       // through Supavisor the pooler renames them to `Supavisor`, so this only
       // shows up as-is on a direct connection — it costs nothing and saves the

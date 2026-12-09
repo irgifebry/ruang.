@@ -189,19 +189,15 @@ export function validateExpense({ description, amount, categoryId, spentOn }, bu
   return errors;
 }
 
-export async function createExpense(arg1, arg2) {
-  const input = arg2 !== undefined ? arg2 : arg1;
+export async function createExpense(input) {
   return callLedger('createExpense', { input });
 }
 
-export async function updateExpense(arg1, arg2, arg3) {
-  const id = arg3 !== undefined ? arg2 : arg1;
-  const input = arg3 !== undefined ? arg3 : arg2;
+export async function updateExpense(id, input) {
   return callLedger('updateExpense', { id, input });
 }
 
-export async function deleteExpense(arg1, arg2) {
-  const id = arg2 !== undefined ? arg2 : arg1;
+export async function deleteExpense(id) {
   return callLedger('deleteExpense', { id });
 }
 
@@ -259,19 +255,15 @@ export function validateIncome({ description, amount, source, receivedOn }) {
   return errors;
 }
 
-export async function createIncome(arg1, arg2) {
-  const input = arg2 !== undefined ? arg2 : arg1;
+export async function createIncome(input) {
   return callLedger('createIncome', { input });
 }
 
-export async function updateIncome(arg1, arg2, arg3) {
-  const id = arg3 !== undefined ? arg2 : arg1;
-  const input = arg3 !== undefined ? arg3 : arg2;
+export async function updateIncome(id, input) {
   return callLedger('updateIncome', { id, input });
 }
 
-export async function deleteIncome(arg1, arg2) {
-  const id = arg2 !== undefined ? arg2 : arg1;
+export async function deleteIncome(id) {
   return callLedger('deleteIncome', { id });
 }
 
@@ -308,19 +300,15 @@ export function validateBudget({ name, monthlyLimit }, { budgets = [], ignoreId 
   return errors;
 }
 
-export async function createBudget(arg1, arg2) {
-  const input = arg2 !== undefined ? arg2 : arg1;
+export async function createBudget(input) {
   return callLedger('createBudget', { input });
 }
 
-export async function updateBudget(arg1, arg2, arg3) {
-  const id = arg3 !== undefined ? arg2 : arg1;
-  const input = arg3 !== undefined ? arg3 : arg2;
+export async function updateBudget(id, input) {
   return callLedger('updateBudget', { id, input });
 }
 
-export async function deleteBudget(arg1, arg2) {
-  const id = arg2 !== undefined ? arg2 : arg1;
+export async function deleteBudget(id) {
   return callLedger('deleteBudget', { id });
 }
 
@@ -332,7 +320,6 @@ export function countExpensesIn(expenses, categoryId) {
 // Writes: profile
 // ---------------------------------------------------------------------------
 
-export async function updateProfile(arg1, arg2) {
-  const patch = arg2 !== undefined ? arg2 : arg1;
+export async function updateProfile(patch) {
   return callLedger('updateProfile', { patch });
 }

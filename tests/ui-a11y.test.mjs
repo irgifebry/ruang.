@@ -163,7 +163,7 @@ test('removing a category archives it so past transactions keep their name', () 
   assert.ok(!api.includes('DELETE FROM budgets WHERE id = $1 AND user_id = $2'));
   assert.match(api, /archived_at IS NULL/);
   assert.match(read('../src/app/settings/page.jsx'), /tetap tersimpan dengan nama kategori/);
-  assert.match(read('../supabase/migrations/20261122_archive_budgets.sql'), /add column if not exists archived_at/);
+  assert.match(read('../supabase/legacy-migrations/20261122_archive_budgets.sql'), /add column if not exists archived_at/);
 });
 
 test('select fields use an inset caret instead of the native edge-aligned one', () => {

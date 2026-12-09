@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLedgerData, useMutation } from '@/hooks/useLedgerData';
 import { useScrollLock } from '@/hooks/useScrollLock';
-import { createClient } from '@/lib/client';
 import {
   applyExpenseWrite,
   applyIncomeWrite,
@@ -86,7 +85,6 @@ function TransactionsContent({ data, reload, patchData }) {
 
   const [run, busy, mutationError, setMutationError] = useMutation();
   const { confirm, dialog } = useConfirm();
-  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
     const dialog = formDialog.current;
@@ -317,12 +315,12 @@ function TransactionsContent({ data, reload, patchData }) {
     const ok = await run(async () => {
       if (formIsIncome) {
         written = editing
-          ? await updateIncome(supabase, editing.id, incomeForm)
-          : await createIncome(supabase, incomeForm);
+          ? await updateIncome(editing.id, incomeForm)
+          : await createIncome(incomeForm);
       } else if (editing) {
-        written = await updateExpense(supabase, editing.id, form);
+        written = await updateExpense(editing.id, form);
       } else {
-        written = await createExpense(supabase, form);
+        written = await createExpense(form);
       }
     });
 
@@ -407,7 +405,7 @@ function TransactionsContent({ data, reload, patchData }) {
            the list's tab is right today — but asking the row which table it came
            from means a tab change can never send this at the wrong endpoint. */
         const done = await run(() =>
-          row.received_on !== undefined ? deleteIncome(supabase, row.id) : deleteExpense(supabase, row.id),
+          row.received_on !== undefined ? deleteIncome(row.id) : deleteExpense(row.id),
         );
         if (!done) return false;
 
@@ -430,7 +428,7 @@ function TransactionsContent({ data, reload, patchData }) {
         : 'Kategori ini belum punya transaksi. Ia akan hilang dari daftar, dan nama yang sama bisa dipakai lagi.',
       confirmLabel: 'Hapus kategori',
       onConfirm: async () => {
-        const done = await run(() => deleteBudget(supabase, budget.id));
+        const done = await run(() => deleteBudget(budget.id));
         if (!done) return false;
         patchData((current) => removeBudget(current, budget.id));
         reload();
