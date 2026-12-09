@@ -116,6 +116,12 @@ export async function PATCH(request) {
     try {
       await cancelDeletion(user.id);
     } catch (error) {
+      if (error?.code === 'DELETION_EXPIRED') {
+        return NextResponse.json(
+          { error: 'Masa tenggang penghapusan akun telah berakhir.', code: error.code },
+          { status: 409 },
+        );
+      }
       return serverError('Cancel account deletion failed:', error);
     }
     return NextResponse.json({ success: true });

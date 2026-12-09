@@ -90,19 +90,29 @@ if (turnstileSecretKey) {
 }
 
 /**
- * Shared by the `create` and `update` session hooks. A refresh is a session
- * update in Better Auth, so registering only `create` left a flagged account
- * able to keep using a refreshed cookie without ever clearing the flag.
+ * Shared by the `create` and `update` session hooks.
  *
- * Fail-open on purpose: an error in the sweep query must never lock out every
- * sign-in. The cron is still the backstop that destroys an expired account.
+ * `create` is a real sign-in: inside the grace period it restores the account,
+ * which is the documented undo. `update` is a refresh: it must never restore,
+ * because a stale tab or a session that survived a revoke would then silently
+ * cancel a deletion the user asked for.
+ *
+ * Fail-open on a *read* error on purpose: an error in the sweep query must
+ * never lock out every sign-in. It does not fail open once the flag is known:
+ * an expired account whose purge failed gets `false` (no session), because the
+ * alternative is exactly the bug this replaced — the account comes back with
+ * all of its old data. The cron is still the backstop.
  */
-async function reconcileBeforeSession(session) {
+async function reconcileBeforeSession(session, mode) {
   if (!session?.userId) return undefined;
   try {
-    const outcome = await reconcileOnSignIn(session.userId);
+    const outcome = await reconcileOnSignIn(session.userId, { mode });
     if (outcome === 'deleted') {
       console.warn('[auth] Sign-in refused: the account was deleted after its grace period.');
+      return false;
+    }
+    if (outcome === 'blocked') {
+      console.error('[auth] Sign-in refused: the account is past its deletion deadline but could not be purged.');
       return false;
     }
     if (outcome === 'restored') {
@@ -269,8 +279,8 @@ export const auth = betterAuth({
    */
   databaseHooks: {
     session: {
-      create: { before: reconcileBeforeSession },
-      update: { before: reconcileBeforeSession },
+      create: { before: (session) => reconcileBeforeSession(session, 'create') },
+      update: { before: (session) => reconcileBeforeSession(session, 'update') },
     },
   },
   user: {

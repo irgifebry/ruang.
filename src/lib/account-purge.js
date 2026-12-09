@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { getPool } from './db.js';
-import { DELETION_GRACE_DAYS, isDeletionExpired } from './account-deletion.js';
+import { DELETION_GRACE_DAYS } from './account-deletion.js';
 
 /**
  * Server-side half of account deletion. See `account-deletion.js` for the model.
@@ -35,19 +35,26 @@ export async function requestDeletion(userId) {
 }
 
 /** Clears the flag. A no-op once the row is gone, which is the point. */
-export async function cancelDeletion(userId) {
-  const { rows } = await getPool().query(
-    'SELECT deletion_requested_at FROM profiles WHERE id = $1',
-    [userId]
+export async function cancelDeletion(userId, { pool = getPool() } = {}) {
+  // The deadline is compared by Postgres, not the app clock: the sign-in path
+  // already decided `due` in SQL, and a second opinion from a drifting JS clock
+  // could refuse a restore the database considers valid (or the reverse).
+  const { rows } = await pool.query(
+    `SELECT deletion_requested_at,
+            deletion_requested_at <= now() - make_interval(days => $2) AS due
+       FROM profiles WHERE id = $1`,
+    [userId, DELETION_GRACE_DAYS]
   );
   const requestedAt = rows[0]?.deletion_requested_at;
   if (!requestedAt) return;
 
-  if (isDeletionExpired(requestedAt)) {
-    throw new Error('Masa tenggang penghapusan akun telah berakhir.');
+  if (rows[0].due) {
+    const error = new Error('Masa tenggang penghapusan akun telah berakhir.');
+    error.code = 'DELETION_EXPIRED';
+    throw error;
   }
 
-  await getPool().query(
+  await pool.query(
     'UPDATE profiles SET deletion_requested_at = NULL WHERE id = $1',
     [userId]
   );
@@ -61,8 +68,7 @@ export async function cancelDeletion(userId) {
  * and a hand-applied profile can still be older than the current schema. An
  * explicit list behaves the same in both cases.
  */
-export async function purgeAccount(userId) {
-  const pool = getPool();
+export async function purgeAccount(userId, { pool = getPool() } = {}) {
   const { rows } = await pool.query(
     'SELECT id, avatar_path FROM profiles WHERE id = $1',
     [userId]
@@ -174,6 +180,15 @@ async function destroyRows(ids, { requireDue = false, pool = getPool() } = {}) {
       await client.query('DELETE FROM incomes WHERE user_id = $1', [id]);
       await client.query('DELETE FROM budgets WHERE user_id = $1', [id]);
       await client.query('DELETE FROM profiles WHERE id = $1', [id]);
+      // The pre-incomes backup table has no foreign key to "user", so the
+      // delete below never reaches it. It is not part of a fresh schema, so
+      // the existence check is what keeps this from aborting a purge on one.
+      const legacy = await client.query(
+        "SELECT to_regclass('public.salary_records_backup_20261122') AS table"
+      );
+      if (legacy.rows?.[0]?.table) {
+        await client.query('DELETE FROM public.salary_records_backup_20261122 WHERE user_id = $1', [id]);
+      }
       await client.query('DELETE FROM "session" WHERE "userId" = $1', [id]);
       await client.query('DELETE FROM "account" WHERE "userId" = $1', [id]);
       await client.query('DELETE FROM "user" WHERE id = $1', [id]);
@@ -206,18 +221,30 @@ async function removeAvatars(paths) {
 }
 
 /**
- * The restore path, called on every sign-in.
+ * The restore/purge path, called on every sign-in and session update.
  *
- * `'ok'` when nothing was flagged — the overwhelmingly common case, and the one
- * that must not cost a query beyond the one it already makes. `'restored'` when
- * the stamp was cleared. `'deleted'` when the window had already run out: the
- * account is destroyed here and the caller refuses to sign in, rather than
- * handing back a session for an account the user was told had been erased.
+ * Returns one of:
+ *
+ * - `'ok'`       nothing was flagged (the overwhelmingly common case).
+ * - `'pending'`  flagged but still inside the grace period, on a session
+ *                *update*. A refresh must not silently cancel a deletion.
+ * - `'restored'` flagged but inside the grace period, on a real sign-in. The
+ *                documented undo is "masuk lagi", and this is it.
+ * - `'deleted'`  the window had run out and the account was destroyed. The
+ *                caller must refuse the session.
+ * - `'blocked'`  the window had run out but the purge failed. The caller must
+ *                also refuse the session: fail-open here is exactly how an
+ *                expired account came back with all of its old data.
+ *
+ * The due decision is made by Postgres `now()`, not the app clock, so it agrees
+ * with the `FOR UPDATE` re-check inside the purge transaction.
  */
-export async function reconcileOnSignIn(userId) {
-  const { rows } = await getPool().query(
-    'SELECT deletion_requested_at FROM profiles WHERE id = $1',
-    [userId]
+export async function reconcileOnSignIn(userId, { pool = getPool(), mode = 'create' } = {}) {
+  const { rows } = await pool.query(
+    `SELECT deletion_requested_at,
+            deletion_requested_at <= now() - make_interval(days => $2) AS due
+       FROM profiles WHERE id = $1`,
+    [userId, DELETION_GRACE_DAYS]
   );
 
   // No profile row means the account was already purged (purge-race or a
@@ -228,19 +255,34 @@ export async function reconcileOnSignIn(userId) {
   const requestedAt = rows[0]?.deletion_requested_at;
   if (!requestedAt) return 'ok';
 
-  if (isDeletionExpired(requestedAt)) {
+  if (rows[0].due) {
     try {
-      await purgeAccount(userId);
+      await purgeAccount(userId, { pool });
     } catch (error) {
       // A concurrent sign-in restored the account before the guarded delete
-      // ran. Treat it as restored rather than failing open into a session for
-      // an account whose flag is already gone.
+      // ran. That sign-in cleared the flag deliberately, so the account is
+      // legitimately back.
       if (error?.code === 'DELETION_CANCELLED') return 'restored';
-      throw error;
+      // Anything else means the account is past its deadline but still
+      // exists. Do not hand out a session for it.
+      console.error('[auth] Purge of an expired account failed; refusing sign-in:', error);
+      return 'blocked';
     }
     return 'deleted';
   }
 
-  await cancelDeletion(userId);
+  // Inside the grace period. Only an intentional sign-in restores; a session
+  // update (a refresh, an updateMany) leaves the flag exactly where it is.
+  if (mode === 'update') return 'pending';
+
+  try {
+    await cancelDeletion(userId, { pool });
+  } catch (error) {
+    // The deadline passed between the read above and the clear, or the
+    // database failed while a deletion is pending. Either way, refusing the
+    // session is safer than cancelling a deletion we can no longer verify.
+    console.error('[auth] Could not cancel a pending account deletion:', error);
+    return 'blocked';
+  }
   return 'restored';
 }
