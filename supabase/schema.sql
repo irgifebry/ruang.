@@ -100,7 +100,7 @@ create table public.profiles (
   name text check (name is null or char_length(trim(name)) between 1 and 60),
   avatar_path text check (
     avatar_path is null
-    or avatar_path ~ '^[0-9a-fA-F-]{1,64}/avatar-[0-9a-zA-Z-]{8,36}\.(jpg|jpeg|png|webp|gif)$'
+    or avatar_path ~ '^[A-Za-z0-9-]{1,64}/avatar-[0-9a-zA-Z-]{8,36}\.(jpg|jpeg|png|webp|gif)$'
   ),
   theme text not null default 'dark' check (theme in ('dark', 'light', 'system')),
   -- Pending deletion, not a tombstone. "Hapus akun" stamps this and revokes
