@@ -40,7 +40,10 @@ const nextConfig = {
       "form-action 'self'",
       "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
       "style-src 'self' 'unsafe-inline'",
-      `img-src 'self' data: blob: ${supabaseOrigin}`,
+      // Supabase serves uploaded avatars; Google serves the provider photo
+      // Better Auth stores on "user".image. Without the second host the
+      // profile picture of every Google account is blocked and renders blank.
+      `img-src 'self' data: blob: ${supabaseOrigin} https://*.googleusercontent.com`,
       "font-src 'self' data:",
       `connect-src 'self' ${supabaseOrigin} https://challenges.cloudflare.com`,
       "frame-src https://challenges.cloudflare.com",
